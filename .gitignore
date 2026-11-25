@@ -64,3 +64,5 @@ $RECYCLE.BIN/
 # 本地发布打包脚本
 package-release.bat
 参考
+
+.specstory
