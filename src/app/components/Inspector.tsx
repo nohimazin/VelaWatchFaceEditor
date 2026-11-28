@@ -30,7 +30,7 @@ import {
   type ResourceDefinition,
 } from "../editor/manifestEditorSchema";
 import { getDataSourceValidationError } from "../core/validation";
-import { DATA_SOURCE_LABELS } from "../device-definition/dataSourceLabels";
+import { translateDataSourceUnknown, translateOr } from "../i18n";
 import { measureResource } from "../core/measure";
 import { isDeviceAttributeEditable, isDeviceResourceEditable } from "../editor/deviceEditorCapabilities";
 import { useEditorStore } from "../store/editorStore";
@@ -956,7 +956,7 @@ const ChildItemCard = memo(function ChildItemCard({
       return <select value={value} disabled={disabled} onChange={(event) => set(event.target.value)}><option value="">未设置</option>{value && !field.options?.includes(value) ? <option value={value}>{value}（非预设值）</option> : null}{field.options?.map((entry: string) => <option value={entry} key={entry}>{entry}</option>)}</select>;
     }
     if (field.kind === "dataSource") {
-      const options = Object.entries(getDeviceProfile(project.device).dataSources.codes).map(([name, code]) => ({ value: name, label: DATA_SOURCE_LABELS[name] ?? name, detail: `${name} · ${code}` }));
+      const options = Object.entries(getDeviceProfile(project.device).dataSources.codes).map(([name, code]) => ({ value: name, label: translateDataSourceUnknown(name), detail: `${name} · ${code}` }));
       const error = getDataSourceValidationError(project.device, value, field.key);
       return (
         <div className={`data-source-input${error ? " has-error" : ""}`}>
@@ -1060,7 +1060,7 @@ const ChildItemCard = memo(function ChildItemCard({
           <div className="child-fields-grid">
             {childDefinition.fields.map((field: FieldDefinition) => (
               <label className="child-grid-field" key={field.key}>
-                <span>{field.label}{field.required ? " *" : ""}</span>
+                <span>{translateOr(field.labelKey, field.label)}{field.required ? " *" : ""}</span>
                 {renderField(field)}
               </label>
             ))}

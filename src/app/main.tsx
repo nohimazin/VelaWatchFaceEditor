@@ -8,10 +8,13 @@ import { App } from "./App";
 import { initializeI18n } from "./i18n";
 import "./styles.css";
 
-void initializeI18n();
+async function bootstrap(): Promise<void> {
+  await initializeI18n();
+  createRoot(document.getElementById("root")!).render(
+    <StrictMode>
+      <App />
+    </StrictMode>,
+  );
+}
 
-createRoot(document.getElementById("root")!).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
-);
+void bootstrap();

@@ -9,6 +9,7 @@ import {
   type WatchfaceProject,
   type WatchfaceResource,
 } from "./model";
+import type { TranslationKey } from "../i18n/translationKeys";
 import {
   FORMAT_RESOURCE_DEFINITION_MAP,
   FORMAT_STRUCTURE,
@@ -72,7 +73,14 @@ function item(
   message: string,
   location: string,
 ): Diagnostic {
-  return { id: createId("diagnostic"), severity, code, message, location };
+  return {
+    id: createId("diagnostic"),
+    severity,
+    code,
+    message,
+    messageKey: `diagnostics.${code}` as TranslationKey,
+    location,
+  };
 }
 
 function numberValue(value: string | undefined, fallback = 0): number {

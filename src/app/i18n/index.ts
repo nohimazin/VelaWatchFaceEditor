@@ -120,3 +120,4 @@ export type { Language, LocaleContextPayload } from "./types";
 export type { TranslationKey } from "./translationKeys";
 export type { CategoryId } from "./dataSourceTranslations";
 export type { DataSourceId } from "../device-definition/dataSourceLabels";
+export { useTranslation } from "./useTranslation";

@@ -8,6 +8,7 @@ import {
   type FormatValueType,
 } from "../format-definition/manifestFormat";
 import type { Attributes, ResourceType } from "../core/model";
+import type { TranslationKey } from "../i18n/translationKeys";
 
 export type FieldKind = "text" | "number" | "boolean" | "select" | "color" | "colorGroup" | "reference" | "textOrReference" | "asset" | "dataSource";
 export type FieldSection = "common" | "normal" | "arc" | "application" | "flex" | "system";
@@ -16,9 +17,13 @@ export type PreviewSupport = "full" | "partial" | "device";
 interface EditorFieldDefinition {
   key: string;
   label: string;
+  labelKey?: TranslationKey;
   control: FieldKind;
   step?: number;
   help?: string;
+  helpKey?: TranslationKey;
+  descriptionKey?: TranslationKey;
+  groupKey?: TranslationKey;
   action?: "generateWatchfaceId";
   section?: FieldSection;
   previewSupport?: PreviewSupport;
@@ -29,6 +34,7 @@ interface EditorFieldDefinition {
 export interface FieldDefinition {
   key: string;
   label: string;
+  labelKey?: TranslationKey;
   kind: FieldKind;
   valueType: FormatValueType;
   required?: boolean;
@@ -40,6 +46,9 @@ export interface FieldDefinition {
   patternErrorMessage?: string;
   step?: number;
   help?: string;
+  helpKey?: TranslationKey;
+  descriptionKey?: TranslationKey;
+  groupKey?: TranslationKey;
   action?: "generateWatchfaceId";
   assetType?: "image" | "any";
   section?: FieldSection;
@@ -54,8 +63,10 @@ export interface FieldDefinition {
 interface EditorResourceDefinition {
   type: ResourceType;
   label: string;
+  labelKey?: TranslationKey;
   group: "基础" | "数据" | "组合";
   description: string;
+  descriptionKey?: TranslationKey;
   fields: EditorFieldDefinition[];
   child?: { tag: string; fields: EditorFieldDefinition[] };
   extraChildren?: Array<{ tag: string; fields: EditorFieldDefinition[] }>;
@@ -69,8 +80,10 @@ export interface ChildDefinition {
 export interface ResourceDefinition {
   type: ResourceType;
   label: string;
+  labelKey?: TranslationKey;
   group: "基础" | "数据" | "组合";
   description: string;
+  descriptionKey?: TranslationKey;
   fields: FieldDefinition[];
   defaults: Attributes;
   child?: ChildDefinition;
@@ -91,6 +104,7 @@ function mergeFields(formatFields: readonly FormatFieldDefinition[], editorField
     return {
       key: formatField.key,
       label: editorField.label,
+      labelKey: editorField.labelKey,
       kind: editorField.control,
       valueType: formatField.type,
       required: formatField.required,
@@ -102,6 +116,9 @@ function mergeFields(formatFields: readonly FormatFieldDefinition[], editorField
       patternErrorMessage: formatField.patternErrorMessage,
       step: editorField.step,
       help: editorField.help,
+      helpKey: editorField.helpKey,
+      descriptionKey: editorField.descriptionKey,
+      groupKey: editorField.groupKey,
       action: editorField.action,
       assetType: formatField.assetType,
       section: editorField.section,
@@ -134,8 +151,10 @@ export const RESOURCE_DEFINITIONS: ResourceDefinition[] = FORMAT_RESOURCE_DEFINI
   return {
     type: format.type,
     label: editor.label,
+    labelKey: editor.labelKey,
     group: editor.group,
     description: editor.description,
+    descriptionKey: editor.descriptionKey,
     defaults: format.defaults,
     fields: mergeFields(format.fields, editor.fields, format.type),
     child: format.child && editor.child

@@ -5,7 +5,7 @@ import { RESOURCE_DEFINITION_MAP, type FieldDefinition } from "../editor/manifes
 import { generateWatchfaceId, getDeviceProfile, isImageAsset, isPreviewResource, normalizePath, refName, type Attributes, type WatchfaceProject, type WatchfaceResource } from "../core/model";
 import { getManifestAttributeAllowedValues } from "../device-definition";
 import { getDataSourceValidationError } from "../core/validation";
-import { DATA_SOURCE_LABELS } from "../device-definition/dataSourceLabels";
+import { translateDataSourceUnknown } from "../i18n";
 import { useEditorStore } from "../store/editorStore";
 import { measureResource } from "../core/measure";
 import { ResourceRenderer } from "./ResourceRenderer";
@@ -719,7 +719,7 @@ export function FieldInput({
 
     if (field.kind === "dataSource") {
       const sources = getDeviceProfile(project.device).dataSources.codes;
-      const options = Object.entries(sources).map(([name, code]) => ({ value: name, label: DATA_SOURCE_LABELS[name] ?? name, detail: `${name} · ${code}` }));
+      const options = Object.entries(sources).map(([name, code]) => ({ value: name, label: translateDataSourceUnknown(name), detail: `${name} · ${code}` }));
       const error = getDataSourceValidationError(project.device, value, field.key);
       return (
         <div className={`data-source-input${error ? " has-error" : ""}`}>

@@ -84,8 +84,16 @@ const DeviceDeployDialog = lazy(() =>
   import("./components/dialogs/DeviceDeployDialog").then((module) => ({ default: module.DeviceDeployDialog }))
 );
 import { CodeEditorDialog } from "./components/dialogs/CodeEditorDialog";
+import { LanguageSwitcher } from "./components/LanguageSwitcher";
+import { useTranslation } from "./i18n";
 
 export function App() {
+  const { t, language, initialized } = useTranslation();
+  useEffect(() => {
+    if (typeof document !== "undefined") {
+      document.title = t("app.title");
+    }
+  }, [language, initialized, t]);
   const project = useEditorStore((state) => state.project);
   const parseDiagnostics = useEditorStore((state) => state.parseDiagnostics);
   const loadProject = useEditorStore((state) => state.loadProject);
@@ -256,7 +264,7 @@ export function App() {
     setLoadProgress({ phase: "scanning", message: "正在初始化新项目...", percent: 10 });
     try {
       const library = await readResourceLibrary(directory, {}, setLoadProgress);
-      const newProject = createBlankProject(project.device);
+      const newProject = createBlankProject(project.device, t("project.untitled"));
       newProject.assets = library.assets;
       newProject.assetFolders = [...new Set([...library.folders, ...RESERVED_ASSET_FOLDERS])].sort();
       await saveProjectDirectory(directory, newProject);
@@ -747,6 +755,7 @@ export function App() {
           <div className="topbar-divider" />
 
           <PreviewBackgroundDropdown />
+          <LanguageSwitcher />
 
           <button
             type="button"

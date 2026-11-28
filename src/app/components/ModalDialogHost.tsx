@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { AlertCircle, AlertTriangle, CheckCircle2, HelpCircle, Info, X } from "lucide-react";
 import { dialogManager } from "../core/dialog";
+import { useTranslation } from "../i18n/useTranslation";
 
 export function ModalDialogHost() {
+  const { t, translateOr } = useTranslation();
   const [dialog, setDialog] = useState(dialogManager.getState());
   const [inputValue, setInputValue] = useState("");
   const [validationError, setValidationError] = useState<string | null>(null);
@@ -82,7 +84,9 @@ export function ModalDialogHost() {
                 )}
               </div>
             )}
-            <h3>{dialog.options.title || (dialog.type === "confirm" ? "确认操作" : dialog.type === "prompt" ? "输入信息" : "提示")}</h3>
+            <h3>{dialog.options.titleKey
+              ? translateOr(dialog.options.titleKey, dialog.options.title || t(dialog.type === "confirm" ? "dialog.confirmTitle" : dialog.type === "prompt" ? "dialog.promptTitle" : "dialog.alertTitle") || "", dialog.options.titleParams)
+              : dialog.options.title || t(dialog.type === "confirm" ? "dialog.confirmTitle" : dialog.type === "prompt" ? "dialog.promptTitle" : "dialog.alertTitle")}</h3>
           </div>
           <button
             className="app-dialog-close-btn"
@@ -91,14 +95,16 @@ export function ModalDialogHost() {
               else if (dialog.type === "prompt") dialog.resolve(null);
               else dialog.resolve();
             }}
-            title="关闭"
+            title={t("dialog.close")}
           >
             <X size={16} />
           </button>
         </div>
 
         <div className="app-dialog-body">
-          {dialog.options.message ? <p className="app-dialog-message">{dialog.options.message}</p> : null}
+          {dialog.options.messageKey
+            ? <p className="app-dialog-message">{translateOr(dialog.options.messageKey, dialog.options.message || "", dialog.options.messageParams)}</p>
+            : dialog.options.message ? <p className="app-dialog-message">{dialog.options.message}</p> : null}
 
           {dialog.type === "prompt" ? (
             <div className="app-dialog-prompt-field">
@@ -127,28 +133,28 @@ export function ModalDialogHost() {
           {dialog.type === "confirm" ? (
             <>
               <button className="secondary-button" onClick={() => dialog.resolve(false)}>
-                {dialog.options.cancelText || "取消"}
+                {dialog.options.cancelText || t("dialog.cancel")}
               </button>
               <button
                 ref={confirmBtnRef}
                 className={dialog.options.danger ? "danger-button" : "primary-button"}
                 onClick={() => dialog.resolve(true)}
               >
-                {dialog.options.confirmText || "确定"}
+                {dialog.options.confirmText || t("dialog.confirm")}
               </button>
             </>
           ) : dialog.type === "prompt" ? (
             <>
               <button className="secondary-button" onClick={() => dialog.resolve(null)}>
-                {dialog.options.cancelText || "取消"}
+                {dialog.options.cancelText || t("dialog.cancel")}
               </button>
               <button className="primary-button" onClick={submitPrompt}>
-                {dialog.options.confirmText || "确定"}
+                {dialog.options.confirmText || t("dialog.confirm")}
               </button>
             </>
           ) : (
             <button ref={confirmBtnRef} className="primary-button" onClick={() => dialog.resolve()}>
-              {dialog.options.confirmText || "我知道了"}
+              {dialog.options.confirmText || t("dialog.gotIt")}
             </button>
           )}
         </div>

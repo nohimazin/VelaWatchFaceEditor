@@ -15,6 +15,7 @@ import {
   metricValue,
 } from "../core/metrics";
 import { DATA_SOURCE_LABELS } from "../device-definition/dataSourceLabels";
+import { translateCategory, translateDataSourceUnknown, useTranslation } from "../i18n";
 import { useEditorStore } from "../store/editorStore";
 
 interface MetricsDrawerProps {
@@ -35,6 +36,7 @@ const DATA_SOURCE_CATEGORIES: Array<{
 ];
 
 export function MetricsDrawer({ open, onClose }: MetricsDrawerProps) {
+  const { t } = useTranslation();
   const project = useEditorStore((state) => state.project);
   const previewMetrics = useEditorStore((state) => state.previewMetrics);
   const setPreviewMetric = useEditorStore((state) => state.setPreviewMetric);
@@ -58,11 +60,11 @@ export function MetricsDrawer({ open, onClose }: MetricsDrawerProps) {
 
   // 所有已知数据源列表
   const allDataSources = useMemo(() => {
-    return Object.entries(DATA_SOURCE_LABELS).map(([source, label]) => ({
+    return Object.entries(DATA_SOURCE_LABELS).map(([source]) => ({
       source,
-      label,
+      label: translateDataSourceUnknown(source),
     }));
-  }, []);
+  }, [t]);
 
   // 搜索与分类过滤
   const filteredSources = useMemo(() => {
@@ -171,7 +173,7 @@ export function MetricsDrawer({ open, onClose }: MetricsDrawerProps) {
               className={`metrics-tab${selectedCategory === cat.id ? " is-active" : ""}`}
               onClick={() => setSelectedCategory(cat.id)}
             >
-              {cat.name}
+              {translateCategory(cat.id as "health" | "time" | "weather" | "system")}
             </button>
           ))}
         </div>

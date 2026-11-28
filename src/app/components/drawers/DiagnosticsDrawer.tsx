@@ -4,6 +4,7 @@ import { useEditorStore } from "../../store/editorStore";
 import { findDiagnosticTarget } from "../../core/diagnosticNavigation";
 import { sortDiagnostics } from "../../core/validation";
 import type { Diagnostic, WatchfaceProject } from "../../core/model";
+import { useTranslation } from "../../i18n";
 
 interface DiagnosticsDrawerProps {
   open: boolean;
@@ -22,6 +23,7 @@ export function DiagnosticsDrawer({
   project,
   onClose,
 }: DiagnosticsDrawerProps) {
+  const { t, translateOr } = useTranslation();
   const navigateTo = useEditorStore((state) => state.navigateTo);
   const setSelectedTheme = useEditorStore((state) => state.setSelectedTheme);
   const [severityFilter, setSeverityFilter] = useState<Diagnostic["severity"] | null>(null);
@@ -99,11 +101,11 @@ export function DiagnosticsDrawer({
       <div
         className="diagnostics-drawer-resizer"
         onPointerDown={startResize}
-        title="拖动调整诊断窗口宽度"
+        title={t("diagnostics.resize")}
       />
       <header className="modal-header diagnostics-drawer-header">
-        <h2>项目诊断</h2>
-        <button className="icon-button" onClick={onClose} aria-label="关闭诊断抽屉">
+        <h2>{t("diagnostics.title")}</h2>
+        <button className="icon-button" onClick={onClose}         aria-label={t("diagnostics.close")}>
           <X size={18} />
         </button>
       </header>
@@ -116,7 +118,7 @@ export function DiagnosticsDrawer({
             className={`severity-${severity}${severityFilter === severity ? " is-active" : ""}`}
             onClick={() => setSeverityFilter((current) => current === severity ? null : severity)}
           >
-            {groups[severity].length} {severity === "error" ? "错误" : severity === "warning" ? "警告" : "提示"}
+            {groups[severity].length} {t(`diagnostics.severity.${severity}` as "diagnostics.severity.error" | "diagnostics.severity.warning" | "diagnostics.severity.info")}
           </button>
         ))}
       </div>
@@ -138,7 +140,7 @@ export function DiagnosticsDrawer({
               <CheckCircle2 size={16} />
             )}
             <div>
-              <strong>{entry.message}</strong>
+              <strong>{translateOr(entry.messageKey, entry.message, entry.messageParams)}</strong>
               <small>{entry.location} · {entry.code}</small>
             </div>
           </button>

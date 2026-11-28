@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { t } from "../i18n";
 import {
   cloneProject,
   createBlankProject,
@@ -354,7 +355,7 @@ if (typeof document !== "undefined") {
   document.documentElement.setAttribute("data-preview-bg", INITIAL_PREVIEW_BG);
 }
 
-const initialProject = createBlankProject();
+const initialProject = createBlankProject("O66", t("project.untitled"));
 
 export const useEditorStore = create<EditorState>((set, get) => ({
   project: initialProject,
@@ -404,7 +405,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
     }),
 
   resetProject: (device = "O66") => {
-    const project = createBlankProject(device);
+    const project = createBlankProject(device, t("project.untitled"));
     set({
       project,
       selectedThemeId: project.themes[0].id,

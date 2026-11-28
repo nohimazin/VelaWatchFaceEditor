@@ -1,5 +1,5 @@
 import type { WatchfaceProject } from "./model";
-import { DATA_SOURCE_LABELS } from "../device-definition/dataSourceLabels";
+import { translateDataSourceUnknown } from "../i18n";
 
 export interface ProjectDataSourceUsage {
   source: string;
@@ -35,7 +35,7 @@ export function collectProjectDataSources(project: WatchfaceProject): ProjectDat
 
   return Array.from(usageMap.entries()).map(([source, { count, resourceNames }]) => ({
     source,
-    label: DATA_SOURCE_LABELS[source] ?? source,
+    label: translateDataSourceUnknown(source),
     count,
     resourceNames: Array.from(resourceNames),
   }));

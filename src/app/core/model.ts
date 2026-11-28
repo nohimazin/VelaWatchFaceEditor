@@ -110,12 +110,16 @@ export interface WatchfaceProject {
 }
 
 export type DiagnosticSeverity = "error" | "warning" | "info";
+import type { TranslationKey } from "../i18n/translationKeys";
+import type { LocaleContextPayload } from "../i18n/types";
 
 export interface Diagnostic {
   id: string;
   severity: DiagnosticSeverity;
   code: string;
   message: string;
+  messageKey?: TranslationKey;
+  messageParams?: LocaleContextPayload;
   location: string;
   boundary?: boolean;
 }
@@ -257,7 +261,7 @@ export function cloneProject(project: WatchfaceProject): WatchfaceProject {
   };
 }
 
-export function createBlankProject(device: DeviceType = "O66"): WatchfaceProject {
+export function createBlankProject(device: DeviceType = "O66", initialName = "未命名表盘"): WatchfaceProject {
   const size = DEVICE_SIZES[device];
   const id = generateWatchfaceId();
   const timestamp = formatProjectTimestamp();
@@ -292,7 +296,7 @@ export function createBlankProject(device: DeviceType = "O66"): WatchfaceProject
     },
     watchface: {
       id,
-      name: "未命名表盘",
+      name: initialName,
     },
     resources: [],
     themes: [

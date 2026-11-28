@@ -1,8 +1,15 @@
+import type { TranslationKey } from "../i18n/translationKeys";
+import type { LocaleContextPayload } from "../i18n/types";
+
 export type DialogType = "confirm" | "prompt" | "alert";
 
 export interface ConfirmDialogOptions {
   title?: string;
+  titleKey?: TranslationKey;
   message: string;
+  messageKey?: TranslationKey;
+  titleParams?: LocaleContextPayload;
+  messageParams?: LocaleContextPayload;
   confirmText?: string;
   cancelText?: string;
   danger?: boolean;
@@ -10,7 +17,11 @@ export interface ConfirmDialogOptions {
 
 export interface PromptDialogOptions {
   title?: string;
+  titleKey?: TranslationKey;
   message?: string;
+  messageKey?: TranslationKey;
+  titleParams?: LocaleContextPayload;
+  messageParams?: LocaleContextPayload;
   defaultValue?: string;
   placeholder?: string;
   confirmText?: string;
@@ -20,7 +31,11 @@ export interface PromptDialogOptions {
 
 export interface AlertDialogOptions {
   title?: string;
+  titleKey?: TranslationKey;
   message: string;
+  messageKey?: TranslationKey;
+  titleParams?: LocaleContextPayload;
+  messageParams?: LocaleContextPayload;
   type?: "info" | "warning" | "error" | "success";
   confirmText?: string;
 }
