@@ -1,4 +1,4 @@
-export const DATA_SOURCE_LABELS: Record<string, string> = {
+const dataSourceLabels = {
   // 时间
   timeHour: "小时",
   timeHourLow: "小时（低位）",
@@ -171,4 +171,13 @@ export const DATA_SOURCE_LABELS: Record<string, string> = {
   systemSensorFusionAltitude: "海拔高度",
   systemSensorCompass: "指南针方向",
   systemSensorAtmosphericPressure: "大气压强",
-};
+} as const;
+
+/** 数据源 ID 的字面量联合类型，由实际数据源标签表推导。 */
+export type DataSourceId = keyof typeof dataSourceLabels;
+
+/**
+ * 现有组件仍按字符串索引访问，因此保持公开类型不变。
+ * 新代码应优先使用 `DataSourceId` 与 i18n 的 `translateDataSource()`。
+ */
+export const DATA_SOURCE_LABELS: Record<string, string> = dataSourceLabels;
