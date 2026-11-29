@@ -480,8 +480,12 @@ export function CanvasStage(_props: {
     }
     const ok = await dialogManager.confirm({
       title: "删除主题",
+      titleKey: "canvas.deleteThemeTitle",
       message: `确定要删除主题“${targetTheme.attrs.name || targetTheme.id}”吗？此操作无法撤销。`,
+      messageKey: "canvas.deleteThemeMessage",
+      messageParams: { name: targetTheme.attrs.name || targetTheme.id },
       confirmText: "删除",
+      confirmTextKey: "common.delete",
       danger: true,
     });
     if (ok) {

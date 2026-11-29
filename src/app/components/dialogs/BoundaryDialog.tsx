@@ -1,5 +1,6 @@
 import { ShieldCheck, X } from "lucide-react";
 import type { ParseResult } from "../../core/model";
+import { useTranslation } from "../../i18n";
 
 interface BoundaryDialogProps {
   result: ParseResult | null;
@@ -7,6 +8,7 @@ interface BoundaryDialogProps {
 }
 
 export function BoundaryDialog({ result, onClose }: BoundaryDialogProps) {
+  const { translateOr } = useTranslation();
   if (!result) return null;
 
   return (
@@ -28,7 +30,7 @@ export function BoundaryDialog({ result, onClose }: BoundaryDialogProps) {
           {result.diagnostics.map((entry) => (
             <div key={entry.id}>
               <code>{entry.location}</code>
-              <span>{entry.message}</span>
+              <span>{translateOr(entry.messageKey, entry.message, entry.messageParams)}</span>
             </div>
           ))}
         </div>

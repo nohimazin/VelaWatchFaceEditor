@@ -11,6 +11,8 @@ import {
 import { compileWatchfaceInWorker } from "../../core/compiler/workerClient";
 import { writeResourceBin } from "../../core/compiler/storage";
 import { createId, getDeviceDefinition, type Diagnostic } from "../../core/model";
+import { withDiagnosticMessageKey } from "../../core/diagnosticI18n";
+import { useTranslation } from "../../i18n";
 
 const BUILD_STAGE_LABELS: Record<CompileProgress["stage"], string> = {
   prepare: "准备资源图",
@@ -36,6 +38,7 @@ export function BuildBinDialog({
   saving,
   onClose,
 }: BuildBinDialogProps) {
+  const { translateOr } = useTranslation();
   const project = useEditorStore((state) => state.project);
   const contentRevision = useEditorStore((state) => state.contentRevision);
   const [phase, setPhase] = useState<"idle" | "compiling" | "writing" | "success" | "error">("idle");
@@ -77,13 +80,13 @@ export function BuildBinDialog({
       );
       if (useEditorStore.getState().contentRevision !== startRevision) {
         throw new WatchfaceCompileError("编译期间项目已更改，请保存后重新编译", [
-          {
+          withDiagnosticMessageKey({
             id: createId("compile"),
             severity: "error",
             code: "project-changed-during-build",
             message: "编译期间项目已更改，请保存后重新编译",
             location: "编译",
-          },
+          }),
         ]);
       }
       setPhase("writing");
@@ -109,13 +112,14 @@ export function BuildBinDialog({
         error instanceof WatchfaceCompileError && error.diagnostics.length
           ? error.diagnostics
           : [
-              {
+              withDiagnosticMessageKey({
                 id: createId("compile"),
                 severity: "error",
                 code: "build-or-write-failed",
                 message: error instanceof Error ? error.message : "构建或写入失败",
+                messageParams: { detail: error instanceof Error ? error.message : "" },
                 location: "resource.bin",
-              },
+              }),
             ],
       );
       setPhase("error");
@@ -176,7 +180,7 @@ export function BuildBinDialog({
             {buildDiagnostics.map((entry) => (
               <div key={entry.id}>
                 <code>{entry.location}</code>
-                <span>{entry.message}</span>
+                <span>{translateOr(entry.messageKey, entry.message, entry.messageParams)}</span>
               </div>
             ))}
           </div>

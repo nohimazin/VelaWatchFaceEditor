@@ -3,6 +3,7 @@ import { AppIcon } from "../AppIcon";
 import { PROJECT_EDITOR_VERSION, type Diagnostic } from "../../core/model";
 import { MAX_DISPLAYED_RECENT_PROJECTS, type RecentProjectDirectory } from "../../core/recentProject";
 import type { ProjectLoadProgress } from "../../core/projectIO";
+import { useTranslation } from "../../i18n";
 
 interface ProjectDirectoryGateProps {
   diagnostics: Diagnostic[];
@@ -23,6 +24,7 @@ export function ProjectDirectoryGate({
   onOpenRecent,
   onRemoveRecent,
 }: ProjectDirectoryGateProps) {
+  const { translateOr } = useTranslation();
   const isLoading = Boolean(loading);
   const displayedProjects = recentProjects.slice(0, MAX_DISPLAYED_RECENT_PROJECTS);
 
@@ -133,7 +135,7 @@ export function ProjectDirectoryGate({
             {diagnostics.map((entry) => (
               <div key={entry.id}>
                 <AlertTriangle size={15} />
-                <span>{entry.message}</span>
+                <span>{translateOr(entry.messageKey, entry.message, entry.messageParams)}</span>
                 <code>{entry.location}</code>
               </div>
             ))}

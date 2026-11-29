@@ -86,6 +86,7 @@ const DeviceDeployDialog = lazy(() =>
 import { CodeEditorDialog } from "./components/dialogs/CodeEditorDialog";
 import { LanguageSwitcher } from "./components/LanguageSwitcher";
 import { useTranslation } from "./i18n";
+import { withDiagnosticMessageKey } from "./core/diagnosticI18n";
 
 export function App() {
   const { t, language, initialized } = useTranslation();
@@ -232,13 +233,14 @@ export function App() {
       })
       .catch((error) => {
         if (!active) return;
-        setDirectoryDiagnostics([{
+        setDirectoryDiagnostics([withDiagnosticMessageKey({
           id: "directory-restore-error",
           severity: "warning",
           code: "directory-restore-error",
           message: error instanceof Error ? `无法恢复上次项目：${error.message}` : "无法恢复上次项目",
           location: "上次项目目录",
-        }]);
+          messageParams: { detail: error instanceof Error ? error.message : "" },
+        })]);
       })
       .finally(() => {
         if (active) setRestoringDirectory(false);
@@ -250,8 +252,12 @@ export function App() {
     const displayTarget = (directory as { absolutePath?: string }).absolutePath || directory.name;
     return dialogManager.confirm({
       title: "新建项目确认",
+      titleKey: "file.newProjectConfirmTitle",
       message: `目录 "${displayTarget}" 不是可读取的完整项目（需要 description.xml、resources/manifest.xml，且内容可解析）。是否在此创建新项目？`,
+      messageKey: "file.newProjectConfirmMessage",
+      messageParams: { path: displayTarget },
       confirmText: "创建新项目",
+      confirmTextKey: "file.createNewProject",
     });
   };
 
@@ -294,13 +300,14 @@ export function App() {
         acceptImport(result, null);
       }
     } catch (error) {
-      setDirectoryDiagnostics([{
+      setDirectoryDiagnostics([withDiagnosticMessageKey({
         id: createId("directory"),
         severity: "error",
         code: "directory-open-error",
         message: error instanceof Error ? error.message : "无法解析所选目录文件",
         location: "虚拟文件系统",
-      }]);
+        messageParams: { detail: error instanceof Error ? error.message : "" },
+      })]);
     } finally {
       setLoadProgress(null);
     }
@@ -314,13 +321,14 @@ export function App() {
         if (!selectedPath) return;
         directory = createTauriDirectoryHandle(selectedPath);
       } catch (error) {
-        setDirectoryDiagnostics([{
+        setDirectoryDiagnostics([withDiagnosticMessageKey({
           id: createId("directory"),
           severity: "error",
           code: "directory-open-error",
           message: error instanceof Error ? error.message : "无法打开系统目录",
+          messageParams: { detail: error instanceof Error ? error.message : "" },
           location: "系统对话框",
-        }]);
+        })]);
         return;
       }
     } else if (isNativeFileSystemSupported()) {
@@ -328,13 +336,14 @@ export function App() {
         directory = await window.showDirectoryPicker({ mode: "readwrite" });
       } catch (error) {
         if (error instanceof DOMException && error.name === "AbortError") return;
-        setDirectoryDiagnostics([{
+        setDirectoryDiagnostics([withDiagnosticMessageKey({
           id: createId("directory"),
           severity: "error",
           code: "directory-open-error",
           message: error instanceof Error ? error.message : "无法打开目录",
+          messageParams: { detail: error instanceof Error ? error.message : "" },
           location: "目录选择",
-        }]);
+        })]);
         return;
       }
     } else {
@@ -366,13 +375,14 @@ export function App() {
       }
     } catch (error) {
       if (error instanceof DOMException && error.name === "AbortError") return;
-      setDirectoryDiagnostics([{
+      setDirectoryDiagnostics([withDiagnosticMessageKey({
         id: createId("directory"),
         severity: "error",
         code: "directory-open-error",
         message: error instanceof Error ? error.message : "无法打开目录",
+        messageParams: { detail: error instanceof Error ? error.message : "" },
         location: "目录选择",
-      }]);
+      })]);
     } finally {
       setLoadProgress(null);
     }
@@ -383,13 +393,13 @@ export function App() {
       setLoadProgress({ phase: "scanning", message: `正在获取目录权限...`, percent: 5 });
       const granted = await requestProjectDirectoryPermission(recentProject.directory);
       if (!granted) {
-        setDirectoryDiagnostics([{
+        setDirectoryDiagnostics([withDiagnosticMessageKey({
           id: createId("directory"),
           severity: "warning",
           code: "directory-permission-denied",
           message: "未获得项目目录读写权限",
           location: recentProject.directory.name,
-        }]);
+        })]);
         return;
       }
       const result = await importProjectDirectory(recentProject.directory, project.device, setLoadProgress);
@@ -409,13 +419,14 @@ export function App() {
     } catch (error) {
       if (error instanceof DOMException && error.name === "AbortError") return;
       setRecentProjects(await forgetProjectDirectory(recentProject.directory).catch(() => recentProjects));
-      setDirectoryDiagnostics([{
+      setDirectoryDiagnostics([withDiagnosticMessageKey({
         id: createId("directory"),
         severity: "error",
         code: "directory-resume-error",
         message: error instanceof Error ? error.message : "无法继续使用上次项目目录",
+        messageParams: { detail: error instanceof Error ? error.message : "" },
         location: recentProject.directory.name,
-      }]);
+      })]);
     } finally {
       setLoadProgress(null);
     }
@@ -445,9 +456,13 @@ export function App() {
     if (!clean) {
       const ok = await dialogManager.confirm({
         title: "未保存提示",
+        titleKey: "dialog.closeProjectTitle",
         message: "当前项目有未保存的修改，关闭后这些更改将会丢失。确定要关闭项目吗？",
+        messageKey: "dialog.closeProjectMessage",
         confirmText: "确定关闭",
+        confirmTextKey: "dialog.closeProjectConfirm",
         cancelText: "取消",
+        cancelTextKey: "dialog.cancel",
         danger: true,
       });
       if (!ok) return;
@@ -498,9 +513,14 @@ export function App() {
       const themeNames = missingThemes.map((t) => t.attrs.name || "未命名主题").join("、");
       const ok = await dialogManager.confirm({
         title: "缺少表盘预览图",
+        titleKey: "dialog.missingThemePreviewTitle",
         message: `主题「${themeNames}」缺少预览图。\n是否自动生成并保存？`,
+        messageKey: "dialog.missingThemePreviewMessage",
+        messageParams: { themeNames },
         confirmText: "自动生成并保存",
+        confirmTextKey: "dialog.generateAndSavePreview",
         cancelText: "取消",
+        cancelTextKey: "dialog.cancel",
       });
       if (!ok) return;
 

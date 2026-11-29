@@ -3,6 +3,14 @@ import type { LocaleContextPayload } from "../i18n/types";
 
 export type DialogType = "confirm" | "prompt" | "alert";
 
+export type DialogValidationError =
+  | string
+  | {
+      messageKey: TranslationKey;
+      fallback: string;
+      params?: LocaleContextPayload;
+    };
+
 export interface ConfirmDialogOptions {
   title?: string;
   titleKey?: TranslationKey;
@@ -11,7 +19,9 @@ export interface ConfirmDialogOptions {
   titleParams?: LocaleContextPayload;
   messageParams?: LocaleContextPayload;
   confirmText?: string;
+  confirmTextKey?: TranslationKey;
   cancelText?: string;
+  cancelTextKey?: TranslationKey;
   danger?: boolean;
 }
 
@@ -25,8 +35,12 @@ export interface PromptDialogOptions {
   defaultValue?: string;
   placeholder?: string;
   confirmText?: string;
+  confirmTextKey?: TranslationKey;
   cancelText?: string;
-  validate?: (value: string) => string | null | undefined;
+  cancelTextKey?: TranslationKey;
+  placeholderKey?: TranslationKey;
+  placeholderParams?: LocaleContextPayload;
+  validate?: (value: string) => DialogValidationError | null | undefined;
 }
 
 export interface AlertDialogOptions {
@@ -38,6 +52,7 @@ export interface AlertDialogOptions {
   messageParams?: LocaleContextPayload;
   type?: "info" | "warning" | "error" | "success";
   confirmText?: string;
+  confirmTextKey?: TranslationKey;
 }
 
 type DialogState =

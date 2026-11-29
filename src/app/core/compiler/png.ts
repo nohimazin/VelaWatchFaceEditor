@@ -1,5 +1,6 @@
 import { WatchfaceCompileError } from "./types";
 import type { Diagnostic } from "../model";
+import { diagnosticMessageKey } from "../diagnosticI18n";
 import { readBlobBytes } from "./blob";
 
 const PNG_SIGNATURE = Uint8Array.of(0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a);
@@ -40,6 +41,8 @@ function diagnostic(message: string, location: string): Diagnostic {
     severity: "error",
     code: "unsupported-png",
     message,
+    messageKey: diagnosticMessageKey("unsupported-png"),
+    messageParams: { detail: message },
     location,
   };
 }

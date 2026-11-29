@@ -14,6 +14,7 @@ import {
   type WatchfaceResource,
   type WatchfaceTheme,
 } from "./model";
+import { withDiagnosticMessageKey } from "./diagnosticI18n";
 import {
   FORMAT_RESOURCE_DEFINITION_MAP,
   FORMAT_STRUCTURE,
@@ -36,15 +37,17 @@ function diagnostic(
   message: string,
   location: string,
   boundary = false,
+  messageParams?: Diagnostic["messageParams"],
 ): Diagnostic {
-  return {
+  return withDiagnosticMessageKey({
     id: createId("diagnostic"),
     severity,
     code,
     message,
+    messageParams,
     location,
     boundary,
-  };
+  });
 }
 
 function elementChildren(node: Element): Element[] {
@@ -66,7 +69,7 @@ function readAttributes(
           "warning",
           "unsupported-attribute",
           `属性 ${attr.name} 尚未进入 manifest.xml 格式规范，将原样保留但禁止编译`,
-          location,
+          location, false, { name: attr.name },
         ),
       );
     }
@@ -116,7 +119,7 @@ function parseResource(
         "warning",
         "unsupported-resource",
         `资源类型 ${node.tagName} 尚未进入格式规范，将原样保留但禁止编译`,
-        `${RESOURCES_TAG}/${node.tagName}`,
+        `${RESOURCES_TAG}/${node.tagName}`, false, { type: node.tagName },
       ),
     );
     extensions.push(extensionNode("Resources", undefined, resourceIndex, node));
@@ -139,7 +142,7 @@ function parseResource(
           "warning",
           "unsupported-child",
           `${type} 的子元素 ${child.tagName} 尚未进入格式规范，将原样保留但禁止编译`,
-          location,
+          location, false, { type, tag: child.tagName },
         ),
       );
       extensions.push(extensionNode("Resource", resourceId, children.length, child));
@@ -180,7 +183,7 @@ function parseTheme(node: Element, diagnostics: Diagnostic[], extensions: Manife
           "warning",
           "unsupported-theme-child",
           `${THEME_TAG} 的子元素 ${child.tagName} 尚未进入格式规范，将原样保留但禁止编译`,
-          location,
+          location, false, { tag: child.tagName },
         ),
       );
       extensions.push(extensionNode("Theme", themeId, layouts.length, child));
@@ -209,7 +212,7 @@ export function parseManifest(
     return {
       project: null,
       diagnostics: [
-        diagnostic("error", "invalid-xml", `XML 解析失败：${parserError.textContent ?? "未知错误"}`, "manifest.xml"),
+        diagnostic("error", "invalid-xml", `XML 解析失败：${parserError.textContent ?? "未知错误"}`, "manifest.xml", false, { detail: parserError.textContent ?? "未知错误" }),
       ],
       blocked: true,
     };
@@ -220,7 +223,7 @@ export function parseManifest(
     return {
       project: null,
       diagnostics: [
-        diagnostic("error", "invalid-root", `根元素必须为 ${ROOT_TAG}`, `/${root.tagName}`, true),
+        diagnostic("error", "invalid-root", `根元素必须为 ${ROOT_TAG}`, `/${root.tagName}`, true, { root: ROOT_TAG }),
       ],
       blocked: true,
     };
@@ -240,7 +243,7 @@ export function parseManifest(
     if (child.tagName === RESOURCES_TAG) {
       if (resourcesSeen) {
         diagnostics.push(
-          diagnostic("error", "duplicate-resources", `${ROOT_TAG} 只能包含一个 ${RESOURCES_TAG}`, `/${ROOT_TAG}`, true),
+          diagnostic("error", "duplicate-resources", `${ROOT_TAG} 只能包含一个 ${RESOURCES_TAG}`, `/${ROOT_TAG}`, true, { root: ROOT_TAG, resources: RESOURCES_TAG }),
         );
       }
       resourcesSeen = true;
@@ -263,14 +266,14 @@ export function parseManifest(
         "warning",
         "unsupported-root-child",
         `${ROOT_TAG} 的子元素 ${child.tagName} 尚未进入格式规范，将原样保留但禁止编译`,
-        `/${ROOT_TAG}`,
+        `/${ROOT_TAG}`, false, { tag: child.tagName },
       ),
     );
     project.manifestExtensions.push(extensionNode("Watchface", undefined, rootKnownIndex, child));
   }
 
   if (!resourcesSeen) {
-    diagnostics.push(diagnostic("error", "missing-resources", `缺少 ${RESOURCES_TAG} 元素`, `/${ROOT_TAG}`));
+    diagnostics.push(diagnostic("error", "missing-resources", `缺少 ${RESOURCES_TAG} 元素`, `/${ROOT_TAG}`, false, { resources: RESOURCES_TAG }));
   }
 
   const blocked = diagnostics.some((item) => item.boundary && item.severity === "error");

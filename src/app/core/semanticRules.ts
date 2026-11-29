@@ -1,5 +1,6 @@
 import semanticRulesJson from "../format-definition/semantic-rules.json";
 import { createId, type Attributes, type Diagnostic, type ResourceType, type WatchfaceResource } from "./model";
+import { diagnosticMessageKey } from "./diagnosticI18n";
 import { FORMAT_RESOURCE_DEFINITION_MAP, FORMAT_STRUCTURE } from "../format-definition/manifestFormat";
 
 type RuleKind =
@@ -86,7 +87,7 @@ function diagnostic(rule: SemanticRule, location: string, values: Record<string,
     (text, [key, value]) => text.replaceAll(`{${key}}`, value),
     rule.message,
   );
-  return { id: createId("diagnostic"), severity: rule.severity, code: rule.code, message, location };
+  return { id: createId("diagnostic"), severity: rule.severity, code: rule.code, message, messageKey: diagnosticMessageKey(rule.code), messageParams: values, location };
 }
 
 function conditionMatches(rule: SemanticRule, attrs: Attributes): boolean {

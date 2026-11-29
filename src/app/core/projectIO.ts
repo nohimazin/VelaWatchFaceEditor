@@ -12,6 +12,7 @@ import {
 import { parseDescription, serializeDescription } from "./description";
 import { parseManifest, serializeManifest } from "./xml";
 import { createLvglPreview, decodeLvglImage } from "./lvglImageDecoder";
+import { withDiagnosticMessageKey } from "./diagnosticI18n";
 
 export const PROJECT_PREVIEW_DIRECTORY = "_preview";
 export const PROJECT_RESOURCES_DIRECTORY = "resources";
@@ -244,16 +245,17 @@ export async function importProjectFromEntries(
       project: null,
       blocked: true,
       diagnostics: [
-        {
+        withDiagnosticMessageKey({
           id: "manifest-count",
           severity: "error",
           code: "manifest-count",
           message: manifests.length > 1
             ? `项目目录必须且只能包含一个 manifest.xml，当前找到 ${manifests.length} 个`
             : `manifest.xml 必须位于 ${PROJECT_MANIFEST_PATH}`,
+          messageParams: { count: String(manifests.length), detail: manifests.length > 1 ? `当前找到 ${manifests.length} 个` : `manifest.xml 必须位于 ${PROJECT_MANIFEST_PATH}` },
           location: rootName,
           boundary: true,
-        },
+        }),
       ],
     };
   }
@@ -268,14 +270,15 @@ export async function importProjectFromEntries(
       return {
         project: null,
         blocked: true,
-        diagnostics: [{
+        diagnostics: [withDiagnosticMessageKey({
           id: "invalid-description",
           severity: "error",
           code: "invalid-description",
           message: error instanceof Error ? error.message : "description.xml 无法解析",
+          messageParams: { detail: error instanceof Error ? error.message : "" },
           location: PROJECT_DESCRIPTION_PATH,
           boundary: true,
-        }],
+        })],
       };
     }
   }
@@ -287,14 +290,15 @@ export async function importProjectFromEntries(
     return {
       project: null,
       blocked: true,
-      diagnostics: [{
+      diagnostics: [withDiagnosticMessageKey({
         id: "unsupported-device",
         severity: "error",
         code: "unsupported-device",
         message: error instanceof Error ? error.message : "项目设备不受支持",
+        messageParams: { device: description?.deviceType ?? "", detail: error instanceof Error ? error.message : "" },
         location: PROJECT_DESCRIPTION_PATH,
         boundary: true,
-      }],
+      })],
     };
   }
 
@@ -365,13 +369,13 @@ export async function importProjectFromEntries(
     result.project.assetFolders = assetFolders;
   }
   if (!description) {
-    result.diagnostics.push({
+    result.diagnostics.push(withDiagnosticMessageKey({
       id: "missing-description",
       severity: "warning",
       code: "missing-description",
       message: "项目缺少 description.xml，保存时将自动创建",
       location: PROJECT_DESCRIPTION_PATH,
-    });
+    }));
   }
   onProgress?.({ phase: "done", message: "项目载入完成", percent: 100 });
   return result;

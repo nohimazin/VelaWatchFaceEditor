@@ -15,6 +15,7 @@ import {
   X,
 } from "lucide-react";
 import type { Diagnostic } from "../../core/model";
+import { useTranslation } from "../../i18n";
 import { dialogManager } from "../../core/dialog";
 import {
   CodeMirrorEditor,
@@ -40,6 +41,7 @@ export const CodeEditorDialog = memo(function CodeEditorDialog({
   onSave,
   onClose,
 }: CodeEditorDialogProps) {
+  const { translateOr } = useTranslation();
   const [content, setContent] = useState(initialContent);
   const [lastSavedContent, setLastSavedContent] = useState(initialContent);
   const [canUndo, setCanUndo] = useState(false);
@@ -307,7 +309,7 @@ export const CodeEditorDialog = memo(function CodeEditorDialog({
                     <code className="code-diag-loc" title={entry.location}>
                       {entry.location}
                     </code>
-                    <span className="code-diag-msg">{entry.message}</span>
+                    <span className="code-diag-msg">{translateOr(entry.messageKey, entry.message, entry.messageParams)}</span>
                   </div>
                 ))}
               </div>

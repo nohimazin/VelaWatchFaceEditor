@@ -69,8 +69,8 @@ describe("locale dictionaries", () => {
     expect(new Set(jaKeys).size).toBe(jaKeys.length);
   });
 
-  it("字典键总数为 920，且各命名空间数量符合设计", () => {
-    expect(jaKeys).toHaveLength(920);
+  it("字典键总数为 946，且各命名空间数量符合设计", () => {
+    expect(jaKeys).toHaveLength(946);
     expect(Object.keys(jaJP)).toHaveLength(19);
     expect(Object.keys(jaJP.dataSource)).toHaveLength(166);
     expect(Object.keys(jaJP.metrics.category)).toHaveLength(4);

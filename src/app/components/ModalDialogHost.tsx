@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import { AlertCircle, AlertTriangle, CheckCircle2, HelpCircle, Info, X } from "lucide-react";
-import { dialogManager } from "../core/dialog";
+import { dialogManager, type DialogValidationError } from "../core/dialog";
 import { useTranslation } from "../i18n/useTranslation";
 
 export function ModalDialogHost() {
   const { t, translateOr } = useTranslation();
   const [dialog, setDialog] = useState(dialogManager.getState());
   const [inputValue, setInputValue] = useState("");
-  const [validationError, setValidationError] = useState<string | null>(null);
+  const [validationError, setValidationError] = useState<DialogValidationError | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const confirmBtnRef = useRef<HTMLButtonElement>(null);
 
@@ -58,6 +58,35 @@ export function ModalDialogHost() {
     dialog.resolve(inputValue);
   };
 
+  const defaultTitle = t(dialog.type === "confirm" ? "dialog.confirmTitle" : dialog.type === "prompt" ? "dialog.promptTitle" : "dialog.alertTitle");
+  const titleFallback = dialog.options.title || defaultTitle;
+  const title = dialog.options.titleKey
+    ? translateOr(dialog.options.titleKey, titleFallback, dialog.options.titleParams)
+    : titleFallback;
+  const message = dialog.options.messageKey
+    ? translateOr(dialog.options.messageKey, dialog.options.message || "", dialog.options.messageParams)
+    : dialog.options.message || "";
+  const hasMessage = Boolean(dialog.options.messageKey || dialog.options.message);
+  const confirmFallback = dialog.options.confirmText || t("dialog.confirm");
+  const confirmText = dialog.options.confirmTextKey
+    ? translateOr(dialog.options.confirmTextKey, confirmFallback)
+    : confirmFallback;
+  const cancelOptions = dialog.type === "alert" ? null : dialog.options;
+  const cancelFallback = cancelOptions?.cancelText || t("dialog.cancel");
+  const cancelText = cancelOptions?.cancelTextKey
+    ? translateOr(cancelOptions.cancelTextKey, cancelFallback)
+    : cancelFallback;
+  const placeholder = dialog.type === "prompt"
+    ? dialog.options.placeholderKey
+      ? translateOr(dialog.options.placeholderKey, dialog.options.placeholder || "", dialog.options.placeholderParams)
+      : dialog.options.placeholder || ""
+    : "";
+  const validationErrorText = validationError === null
+    ? null
+    : typeof validationError === "string"
+      ? validationError
+      : translateOr(validationError.messageKey, validationError.fallback, validationError.params);
+
   return (
     <div className="modal-backdrop app-dialog-backdrop" role="dialog" aria-modal="true" onKeyDown={handleKeyDown}>
       <div className={`app-dialog-card modal ${dialog.type === "confirm" && dialog.options.danger ? "is-danger" : ""}`}>
@@ -84,9 +113,7 @@ export function ModalDialogHost() {
                 )}
               </div>
             )}
-            <h3>{dialog.options.titleKey
-              ? translateOr(dialog.options.titleKey, dialog.options.title || t(dialog.type === "confirm" ? "dialog.confirmTitle" : dialog.type === "prompt" ? "dialog.promptTitle" : "dialog.alertTitle") || "", dialog.options.titleParams)
-              : dialog.options.title || t(dialog.type === "confirm" ? "dialog.confirmTitle" : dialog.type === "prompt" ? "dialog.promptTitle" : "dialog.alertTitle")}</h3>
+            <h3>{title}</h3>
           </div>
           <button
             className="app-dialog-close-btn"
@@ -102,9 +129,7 @@ export function ModalDialogHost() {
         </div>
 
         <div className="app-dialog-body">
-          {dialog.options.messageKey
-            ? <p className="app-dialog-message">{translateOr(dialog.options.messageKey, dialog.options.message || "", dialog.options.messageParams)}</p>
-            : dialog.options.message ? <p className="app-dialog-message">{dialog.options.message}</p> : null}
+          {hasMessage ? <p className="app-dialog-message">{message}</p> : null}
 
           {dialog.type === "prompt" ? (
             <div className="app-dialog-prompt-field">
@@ -112,7 +137,7 @@ export function ModalDialogHost() {
                 ref={inputRef}
                 type="text"
                 value={inputValue}
-                placeholder={dialog.options.placeholder || ""}
+                placeholder={placeholder}
                 onChange={(e) => {
                   setInputValue(e.target.value);
                   if (validationError) setValidationError(null);
@@ -124,7 +149,7 @@ export function ModalDialogHost() {
                   }
                 }}
               />
-              {validationError ? <small className="app-dialog-field-error">{validationError}</small> : null}
+              {validationErrorText ? <small className="app-dialog-field-error">{validationErrorText}</small> : null}
             </div>
           ) : null}
         </div>
@@ -133,28 +158,30 @@ export function ModalDialogHost() {
           {dialog.type === "confirm" ? (
             <>
               <button className="secondary-button" onClick={() => dialog.resolve(false)}>
-                {dialog.options.cancelText || t("dialog.cancel")}
+                {cancelText}
               </button>
               <button
                 ref={confirmBtnRef}
                 className={dialog.options.danger ? "danger-button" : "primary-button"}
                 onClick={() => dialog.resolve(true)}
               >
-                {dialog.options.confirmText || t("dialog.confirm")}
+                {confirmText}
               </button>
             </>
           ) : dialog.type === "prompt" ? (
             <>
               <button className="secondary-button" onClick={() => dialog.resolve(null)}>
-                {dialog.options.cancelText || t("dialog.cancel")}
+                {cancelText}
               </button>
               <button className="primary-button" onClick={submitPrompt}>
-                {dialog.options.confirmText || t("dialog.confirm")}
+                {confirmText}
               </button>
             </>
           ) : (
             <button ref={confirmBtnRef} className="primary-button" onClick={() => dialog.resolve()}>
-              {dialog.options.confirmText || t("dialog.gotIt")}
+              {dialog.options.confirmTextKey
+                ? translateOr(dialog.options.confirmTextKey, dialog.options.confirmText || t("dialog.gotIt"))
+                : dialog.options.confirmText || t("dialog.gotIt")}
             </button>
           )}
         </div>

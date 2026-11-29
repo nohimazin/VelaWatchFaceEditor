@@ -430,8 +430,12 @@ export const AssetInspector = memo(function AssetInspector({
   const handleDeleteFile = useCallback(async () => {
     const ok = await dialogManager.confirm({
       title: "永久删除文件",
+      titleKey: "file.deleteFileTitle",
       message: `确定永久删除 resources/${assetPath}？此操作无法恢复。已引用该文件的资源可能会受到影响。`,
+      messageKey: "file.deleteFileMessage",
+      messageParams: { path: assetPath },
       confirmText: "永久删除",
+      confirmTextKey: "file.deleteFileConfirm",
       danger: true,
     });
     if (!ok) return;

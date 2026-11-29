@@ -1,4 +1,5 @@
 import { createId, normalizePath, refName, type Diagnostic, type WatchfaceProject, type WatchfaceResource } from "../model";
+import { diagnosticMessageKey } from "../diagnosticI18n";
 import { getWidgetEffectiveSize } from "../measure";
 import { supportsManifestAttribute, supportsManifestAttributeValue, supportsManifestResource } from "../../device-definition";
 import { FORMAT_RESOURCE_DEFINITION_MAP, FORMAT_STRUCTURE, getResourceChildDefinition } from "../../format-definition/manifestFormat";
@@ -86,7 +87,7 @@ const TYPE_BY_RESOURCE: Readonly<Record<WatchfaceResource["type"], number>> = {
 };
 
 function diagnostic(code: string, message: string, location: string): Diagnostic {
-  return { id: createId("compile"), severity: "error", code, message, location };
+  return { id: createId("compile"), severity: "error", code, message, messageKey: diagnosticMessageKey(code), messageParams: code === "compile-error" ? { detail: message } : undefined, location };
 }
 
 function compileFailure(error: unknown, location = "编译"): WatchfaceCompileError {

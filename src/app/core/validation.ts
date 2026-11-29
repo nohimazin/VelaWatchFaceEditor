@@ -9,7 +9,7 @@ import {
   type WatchfaceProject,
   type WatchfaceResource,
 } from "./model";
-import type { TranslationKey } from "../i18n/translationKeys";
+import { withDiagnosticMessageKey } from "./diagnosticI18n";
 import {
   FORMAT_RESOURCE_DEFINITION_MAP,
   FORMAT_STRUCTURE,
@@ -72,15 +72,16 @@ function item(
   code: string,
   message: string,
   location: string,
+  messageParams?: Diagnostic["messageParams"],
 ): Diagnostic {
-  return {
+  return withDiagnosticMessageKey({
     id: createId("diagnostic"),
     severity,
     code,
     message,
-    messageKey: `diagnostics.${code}` as TranslationKey,
+    messageParams,
     location,
-  };
+  });
 }
 
 function numberValue(value: string | undefined, fallback = 0): number {
@@ -181,7 +182,7 @@ function validateFields(
       diagnostics.push(...validateReference(value, field, resourcesByName, location));
     }
     if (field.pattern && !new RegExp(field.pattern).test(value)) {
-      diagnostics.push(item("error", field.patternErrorCode ?? "invalid-pattern", field.patternErrorMessage ?? `${field.key} 格式无效`, location));
+      diagnostics.push(item("error", field.patternErrorCode ?? "invalid-pattern", field.patternErrorMessage ?? `${field.key} 格式无效`, location, { field: field.key, detail: field.patternErrorMessage ?? `${field.key} 格式无效` }));
     }
     if (field.type === "dataSource") {
       const err = getDataSourceValidationError(device, value, field.key);

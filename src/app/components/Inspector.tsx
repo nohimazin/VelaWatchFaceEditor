@@ -1376,8 +1376,12 @@ export function Inspector({ projectDirectory }: InspectorProps = {}) {
               onClick={async () => {
                 const ok = await dialogManager.confirm({
                   title: "删除主题",
+                  titleKey: "canvas.deleteThemeTitle",
                   message: `确定要删除主题 "${theme.attrs.name || "未命名主题"}" 吗？此操作不可撤销。`,
+                  messageKey: "canvas.deleteThemeMessage",
+                  messageParams: { name: theme.attrs.name || "未命名主题" },
                   confirmText: "删除主题",
+                  confirmTextKey: "dialog.deleteThemeConfirm",
                   danger: true,
                 });
                 if (ok) removeTheme(theme.id);
@@ -1421,8 +1425,12 @@ export function Inspector({ projectDirectory }: InspectorProps = {}) {
               onClick={async () => {
                 const ok = await dialogManager.confirm({
                   title: "删除布局元素",
+                  titleKey: "dialog.deleteLayoutTitle",
                   message: `确定要删除布局元素 "${layout.attrs.ref}" 吗？`,
+                  messageKey: "dialog.deleteLayoutMessage",
+                  messageParams: { ref: layout.attrs.ref },
                   confirmText: "删除布局",
+                  confirmTextKey: "dialog.deleteLayoutConfirm",
                   danger: true,
                 });
                 if (ok) removeLayout(theme.id, layout.id);
@@ -1457,8 +1465,11 @@ export function Inspector({ projectDirectory }: InspectorProps = {}) {
       if (clearKeys.some((entry) => resource.attrs[entry])) {
         const ok = await dialogManager.confirm({
           title: "属性调整确认",
+          titleKey: "dialog.switchTextLayoutTitle",
           message: "切换文本布局会清除当前布局不适用的属性，是否继续？",
+          messageKey: "dialog.switchTextLayoutMessage",
           confirmText: "继续切换",
+          confirmTextKey: "dialog.continueSwitching",
         });
         if (!ok) return;
       }
@@ -1468,8 +1479,11 @@ export function Inspector({ projectDirectory }: InspectorProps = {}) {
       if (resource.children.length > 0 && value !== "widget") {
         const ok = await dialogManager.confirm({
           title: "切换槽位类型",
+          titleKey: "dialog.switchSlotTypeTitle",
           message: "切换槽位类型会清除当前 Widget 选项，是否继续？",
+          messageKey: "dialog.switchSlotTypeMessage",
           confirmText: "清除并切换",
+          confirmTextKey: "dialog.clearAndSwitchSlot",
           danger: true,
         });
         if (!ok) return;
@@ -1480,8 +1494,11 @@ export function Inspector({ projectDirectory }: InspectorProps = {}) {
     if (resource.type === "Widget" && key === "jumpApp" && !["jsApplication", "luaApplication"].includes(value) && resource.attrs.args) {
       const ok = await dialogManager.confirm({
         title: "应用参数清除确认",
+        titleKey: "dialog.clearWidgetArgsTitle",
         message: "新的应用类型不使用参数文件，是否清除 args？",
+        messageKey: "dialog.clearWidgetArgsMessage",
         confirmText: "清除 args",
+        confirmTextKey: "dialog.clearArgs",
       });
       if (!ok) return;
       updateResource(resource.id, "args", "");
@@ -1491,8 +1508,11 @@ export function Inspector({ projectDirectory }: InspectorProps = {}) {
       if (clearKeys.some((entry) => resource.attrs[entry])) {
         const ok = await dialogManager.confirm({
           title: "关闭自动布局",
+          titleKey: "dialog.disableAutoLayoutTitle",
           message: "关闭自动布局会清除其对齐与间距属性，是否继续？",
+          messageKey: "dialog.disableAutoLayoutMessage",
           confirmText: "清除并关闭",
+          confirmTextKey: "dialog.clearAndDisableAutoLayout",
         });
         if (!ok) return;
       }
@@ -1548,8 +1568,12 @@ export function Inspector({ projectDirectory }: InspectorProps = {}) {
               const name = resource.attrs.name || RESOURCE_DEFINITION_MAP[resource.type].label;
               const ok = await dialogManager.confirm({
                 title: "删除资源",
+                titleKey: "dialog.deleteResourceTitle",
                 message: `确定要删除资源 "${name}" 吗？引用该资源的布局可能会受到影响。`,
+                messageKey: "dialog.deleteResourceMessage",
+                messageParams: { name },
                 confirmText: "删除资源",
+                confirmTextKey: "dialog.deleteResourceConfirm",
                 danger: true,
               });
               if (ok) removeResource(resource.id);

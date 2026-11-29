@@ -1142,8 +1142,12 @@ export function Sidebar({ projectDirectory }: { projectDirectory: FileSystemDire
     const folderCount = (project.assetFolders ?? []).filter((folder) => folder === path || folder.startsWith(`${path}/`)).length;
     const ok = await dialogManager.confirm({
       title: "删除文件夹",
+      titleKey: "file.deleteFolderTitle",
       message: `确定删除 resources/${path}？其中包含 ${fileCount} 个文件、${Math.max(0, folderCount - 1)} 个子文件夹。`,
+      messageKey: "file.deleteFolderMessage",
+      messageParams: { path, files: fileCount, folders: Math.max(0, folderCount - 1) },
       confirmText: "删除文件夹",
+      confirmTextKey: "file.deleteFolderConfirm",
       danger: true,
     });
     if (!ok) return;
@@ -1229,8 +1233,12 @@ export function Sidebar({ projectDirectory }: { projectDirectory: FileSystemDire
   const deleteFile = async (path: string) => {
     const ok = await dialogManager.confirm({
       title: "永久删除文件",
+      titleKey: "file.deleteFileTitle",
       message: `确定永久删除 resources/${path}？此操作无法恢复。引用该文件的资源会变为无效。`,
+      messageKey: "dialog.deleteFileMessage",
+      messageParams: { path },
       confirmText: "永久删除",
+      confirmTextKey: "file.deleteFileConfirm",
       danger: true,
     });
     if (!ok) return;
