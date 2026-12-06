@@ -32,6 +32,7 @@ import { ResourceRenderer } from "./ResourceRenderer";
 import { ContextMenu, type ContextMenuEntry } from "./ContextMenu";
 import { applyThemePreviews, generateThemePreviews } from "./previewImages";
 import { writeThemePreviewDirectory } from "../core/projectIO";
+import { useTranslation } from "../i18n";
 
 export function clampToolbarPosition(
   pos: { x: number; y: number },
@@ -216,6 +217,7 @@ const LayoutNode = memo(function LayoutNode({
   onDragGuidesChange,
   onContextMenu,
 }: LayoutNodeProps) {
+  const { t } = useTranslation();
   const zoom = useEditorStore((state) => state.zoom);
   const gridMode = useEditorStore((state) => state.gridMode);
   const setSelection = useEditorStore((state) => state.setSelection);
@@ -320,7 +322,7 @@ const LayoutNode = memo(function LayoutNode({
         setSelection({ kind: "layout", themeId, layoutId: layout.id });
         onContextMenu?.(event, layout.id);
       }}
-      title={`${layout.attrs.ref} · (${x}, ${y}) · 双击跳转到对应资源`}
+      title={t("canvas.jumpToResource", { ref: layout.attrs.ref, x, y })}
     >
       <ResourceRenderer project={project} resourceName={resourceName} now={now} preview={preview} />
       {selected ? (
@@ -372,6 +374,7 @@ export function CanvasStage(_props: {
   onOpenMetrics?: () => void;
   metricsOpen?: boolean;
 } = {}) {
+  const { t, language } = useTranslation();
   const { projectDirectory } = _props;
   const project = useEditorStore((state) => state.project);
   const selectedThemeId = useEditorStore((state) => state.selectedThemeId);
@@ -462,6 +465,9 @@ export function CanvasStage(_props: {
       void dialogManager.alert({
         title: "生成预览图失败",
         message: error instanceof Error ? error.message : "生成预览图时发生错误",
+        titleKey: "dialog.previewGenerationFailedTitle",
+        messageKey: error instanceof Error ? "dialog.errorDetails" : "dialog.previewGenerationUnknownError",
+        messageParams: error instanceof Error ? { detail: error.message } : undefined,
         type: "error",
       });
     } finally {
@@ -474,6 +480,8 @@ export function CanvasStage(_props: {
       void dialogManager.alert({
         title: "无法删除主题",
         message: "表盘工程至少需要保留一个主题。",
+        titleKey: "dialog.cannotDeleteLastThemeTitle",
+        messageKey: "dialog.cannotDeleteLastThemeMessage",
         type: "warning",
       });
       return;
@@ -623,7 +631,7 @@ export function CanvasStage(_props: {
     return [
       {
         id: "duplicate",
-        label: "复制图层",
+        label: t("canvas.duplicateLayer"),
         icon: <Copy size={14} />,
         shortcut: "Ctrl+D",
         onClick: () => duplicateLayout(theme.id, targetLayout.id),
@@ -631,28 +639,28 @@ export function CanvasStage(_props: {
       { type: "separator" },
       {
         id: "bring-to-front",
-        label: "置于顶层",
+        label: t("canvas.bringToFront"),
         icon: <ChevronsUp size={14} />,
         disabled: currentIndex >= total - 1,
         onClick: () => reorderLayout(theme.id, targetLayout.id, total - 1),
       },
       {
         id: "move-up",
-        label: "上移一层",
+        label: t("canvas.moveUp"),
         icon: <ArrowUp size={14} />,
         disabled: currentIndex >= total - 1,
         onClick: () => moveLayout(theme.id, targetLayout.id, 1),
       },
       {
         id: "move-down",
-        label: "下移一层",
+        label: t("canvas.moveDown"),
         icon: <ArrowDown size={14} />,
         disabled: currentIndex <= 0,
         onClick: () => moveLayout(theme.id, targetLayout.id, -1),
       },
       {
         id: "send-to-back",
-        label: "置于底层",
+        label: t("canvas.sendToBack"),
         icon: <ChevronsDown size={14} />,
         disabled: currentIndex <= 0,
         onClick: () => reorderLayout(theme.id, targetLayout.id, 0),
@@ -660,14 +668,14 @@ export function CanvasStage(_props: {
       { type: "separator" },
       {
         id: "delete",
-        label: "删除图层",
+        label: t("canvas.deleteLayer"),
         icon: <Trash2 size={14} />,
         shortcut: "Delete",
         danger: true,
         onClick: () => removeLayout(theme.id, targetLayout.id),
       },
     ];
-  }, [contextMenu, theme, project, duplicateLayout, updateLayout, reorderLayout, moveLayout, removeLayout]);
+  }, [contextMenu, theme, project, duplicateLayout, updateLayout, reorderLayout, moveLayout, removeLayout, t, language]);
 
   const viewportFrameRef = useRef<HTMLDivElement>(null);
   const floatingToolbarRef = useRef<HTMLDivElement>(null);
@@ -794,7 +802,7 @@ export function CanvasStage(_props: {
     return () => observer.disconnect();
   }, []);
 
-  if (!theme) return <div className="canvas-empty">尚无主题</div>;
+  if (!theme) return <div className="canvas-empty">{t("canvas.noThemes")}</div>;
 
   return (
     <section className="canvas-panel">
@@ -810,13 +818,13 @@ export function CanvasStage(_props: {
               }}
               aria-haspopup="true"
               aria-expanded={themeMenuOpen}
-              title="切换当前编辑主题"
+              title={t("canvas.switchTheme")}
             >
               <span className={`theme-type-badge ${theme.attrs.type === "AOD" ? "is-aod" : "is-normal"}`}>
                 {theme.attrs.type === "AOD" ? <Moon size={11} /> : <SunMedium size={11} />}
-                <span>{theme.attrs.type === "AOD" ? "息屏" : "普通"}</span>
+                <span>{theme.attrs.type === "AOD" ? t("canvas.aod") : t("canvas.normal")}</span>
               </span>
-              <span className="theme-current-name">{theme.attrs.name || "未命名"}</span>
+              <span className="theme-current-name">{theme.attrs.name || t("common.unnamed")}</span>
               <span className="theme-current-count">({theme.layouts.length})</span>
               <ChevronDown size={13} className={`theme-arrow-icon${themeMenuOpen ? " is-rotated" : ""}`} />
             </button>
@@ -828,37 +836,37 @@ export function CanvasStage(_props: {
                     <div className="theme-dropdown-group">
                       <div className="theme-group-header">
                         <SunMedium size={12} />
-                        <span>普通主题 ({normalThemes.length})</span>
+                        <span>{t("canvas.normalThemesCount", { count: normalThemes.length })}</span>
                       </div>
-                      {normalThemes.map((t) => (
+                      {normalThemes.map((themeItem) => (
                         <div
-                          key={t.id}
-                          className={`theme-dropdown-item${t.id === theme.id ? " is-active" : ""}`}
+                          key={themeItem.id}
+                          className={`theme-dropdown-item${themeItem.id === theme.id ? " is-active" : ""}`}
                           onClick={() => {
-                            setSelectedTheme(t.id);
+                            setSelectedTheme(themeItem.id);
                             setThemeMenuOpen(false);
                           }}
                           role="menuitem"
                         >
                           <div className="theme-item-left">
                             <span className="theme-item-check">
-                              {t.id === theme.id ? <Check size={13} /> : null}
+                              {themeItem.id === theme.id ? <Check size={13} /> : null}
                             </span>
-                            {t.attrs.bgColor && (
-                              <span className="theme-color-swatch" style={{ backgroundColor: t.attrs.bgColor }} title={`背景色: ${t.attrs.bgColor}`} />
+                            {themeItem.attrs.bgColor && (
+                              <span className="theme-color-swatch" style={{ backgroundColor: themeItem.attrs.bgColor }} title={t("canvas.background", { color: themeItem.attrs.bgColor })} />
                             )}
-                            <span className="theme-item-name">{t.attrs.name || "未命名"}</span>
+                            <span className="theme-item-name">{themeItem.attrs.name || t("common.unnamed")}</span>
                           </div>
                           <div className="theme-item-right">
-                            <span className="theme-item-count">{t.layouts.length} 元素</span>
+                            <span className="theme-item-count">{t("canvas.layoutCount", { count: themeItem.layouts.length })}</span>
                             <div className="theme-item-actions">
                               <button
                                 type="button"
                                 className="theme-item-action-btn"
-                                title="克隆此主题"
+                                title={t("canvas.cloneTheme")}
                                 onClick={(e) => {
                                   e.stopPropagation();
-                                  duplicateTheme(t.id);
+                                  duplicateTheme(themeItem.id);
                                   setThemeMenuOpen(false);
                                 }}
                               >
@@ -867,11 +875,11 @@ export function CanvasStage(_props: {
                               <button
                                 type="button"
                                 className="theme-item-action-btn is-danger"
-                                title={project.themes.length > 1 ? "删除此主题" : "至少保留一个主题"}
+                                title={project.themes.length > 1 ? t("canvas.deleteTheme") : t("canvas.keepOneTheme")}
                                 disabled={project.themes.length <= 1}
                                 onClick={(e) => {
                                   e.stopPropagation();
-                                  void handleDeleteTheme(t);
+                                  void handleDeleteTheme(themeItem);
                                 }}
                               >
                                 <Trash2 size={12} />
@@ -887,37 +895,37 @@ export function CanvasStage(_props: {
                     <div className="theme-dropdown-group">
                       <div className="theme-group-header">
                         <Moon size={12} />
-                        <span>息屏 AOD 主题 ({aodThemes.length})</span>
+                        <span>{t("canvas.aodThemesCount", { count: aodThemes.length })}</span>
                       </div>
-                      {aodThemes.map((t) => (
+                      {aodThemes.map((themeItem) => (
                         <div
-                          key={t.id}
-                          className={`theme-dropdown-item${t.id === theme.id ? " is-active" : ""}`}
+                          key={themeItem.id}
+                          className={`theme-dropdown-item${themeItem.id === theme.id ? " is-active" : ""}`}
                           onClick={() => {
-                            setSelectedTheme(t.id);
+                            setSelectedTheme(themeItem.id);
                             setThemeMenuOpen(false);
                           }}
                           role="menuitem"
                         >
                           <div className="theme-item-left">
                             <span className="theme-item-check">
-                              {t.id === theme.id ? <Check size={13} /> : null}
+                              {themeItem.id === theme.id ? <Check size={13} /> : null}
                             </span>
-                            {t.attrs.bgColor && (
-                              <span className="theme-color-swatch" style={{ backgroundColor: t.attrs.bgColor }} title={`背景色: ${t.attrs.bgColor}`} />
+                            {themeItem.attrs.bgColor && (
+                              <span className="theme-color-swatch" style={{ backgroundColor: themeItem.attrs.bgColor }} title={t("canvas.background", { color: themeItem.attrs.bgColor })} />
                             )}
-                            <span className="theme-item-name">{t.attrs.name || "未命名"}</span>
+                            <span className="theme-item-name">{themeItem.attrs.name || t("common.unnamed")}</span>
                           </div>
                           <div className="theme-item-right">
-                            <span className="theme-item-count">{t.layouts.length} 元素</span>
+                            <span className="theme-item-count">{t("canvas.layoutCount", { count: themeItem.layouts.length })}</span>
                             <div className="theme-item-actions">
                               <button
                                 type="button"
                                 className="theme-item-action-btn"
-                                title="克隆此主题"
+                                title={t("canvas.cloneTheme")}
                                 onClick={(e) => {
                                   e.stopPropagation();
-                                  duplicateTheme(t.id);
+                                  duplicateTheme(themeItem.id);
                                   setThemeMenuOpen(false);
                                 }}
                               >
@@ -926,11 +934,11 @@ export function CanvasStage(_props: {
                               <button
                                 type="button"
                                 className="theme-item-action-btn is-danger"
-                                title={project.themes.length > 1 ? "删除此主题" : "至少保留一个主题"}
+                                title={project.themes.length > 1 ? t("canvas.deleteTheme") : t("canvas.keepOneTheme")}
                                 disabled={project.themes.length <= 1}
                                 onClick={(e) => {
                                   e.stopPropagation();
-                                  void handleDeleteTheme(t);
+                                  void handleDeleteTheme(themeItem);
                                 }}
                               >
                                 <Trash2 size={12} />
@@ -950,11 +958,11 @@ export function CanvasStage(_props: {
             type="button"
             className={`theme-property-btn${isThemeInspected ? " is-active" : ""}`}
             onClick={() => setSelection({ kind: "theme", themeId: theme.id })}
-            title="在右侧属性面板配置当前主题（类型、名称、背景色等）"
-            aria-label="配置主题属性"
+            title={t("canvas.configureTheme")}
+            aria-label={t("canvas.themeProperties")}
           >
             <SlidersHorizontal size={13} />
-            <span>属性</span>
+            <span>{t("canvas.properties")}</span>
           </button>
 
           <div className="theme-add-menu-wrapper" ref={addMenuRef}>
@@ -967,10 +975,10 @@ export function CanvasStage(_props: {
               }}
               aria-haspopup="true"
               aria-expanded={addMenuOpen}
-              title="新建或克隆主题"
+              title={t("canvas.newTheme")}
             >
               <Plus size={13} />
-              <span>新建</span>
+              <span>{t("canvas.new")}</span>
               <ChevronDown size={11} className={`theme-arrow-icon${addMenuOpen ? " is-rotated" : ""}`} />
             </button>
 
@@ -986,8 +994,8 @@ export function CanvasStage(_props: {
                 >
                   <SunMedium size={13} className="theme-option-icon is-normal" />
                   <div className="theme-option-text">
-                    <span className="theme-option-title">新建普通主题</span>
-                    <span className="theme-option-desc">亮屏默认展示的表盘样式</span>
+                    <span className="theme-option-title">{t("canvas.newNormalTheme")}</span>
+                    <span className="theme-option-desc">{t("canvas.newNormalThemeHint")}</span>
                   </div>
                 </button>
                 <button
@@ -1000,8 +1008,8 @@ export function CanvasStage(_props: {
                 >
                   <Moon size={13} className="theme-option-icon is-aod" />
                   <div className="theme-option-text">
-                    <span className="theme-option-title">新建息屏主题 (AOD)</span>
-                    <span className="theme-option-desc">低功耗常亮待机表盘样式</span>
+                    <span className="theme-option-title">{t("canvas.newAodTheme")}</span>
+                    <span className="theme-option-desc">{t("canvas.newAodThemeHint")}</span>
                   </div>
                 </button>
                 <div className="theme-dropdown-divider" />
@@ -1015,8 +1023,8 @@ export function CanvasStage(_props: {
                 >
                   <Copy size={13} className="theme-option-icon" />
                   <div className="theme-option-text">
-                    <span className="theme-option-title">克隆当前主题</span>
-                    <span className="theme-option-desc">复制“{theme.attrs.name || theme.id}”全部布局图层</span>
+                    <span className="theme-option-title">{t("canvas.cloneTheme")}</span>
+                    <span className="theme-option-desc">{t("canvas.cloneThemeHint", { name: theme.attrs.name || theme.id })}</span>
                   </div>
                 </button>
               </div>
@@ -1026,30 +1034,30 @@ export function CanvasStage(_props: {
         {previewColors.length > 0 || hasRecolorEnabledResources || hasUnitMismatchResources ? (
           <div className="canvas-controls">
             {previewColors.length > 0 ? (
-              <div className="preview-color-control" role="group" aria-label="预览配色切换" title="仅影响画布预览，不写入 manifest.xml">
+              <div className="preview-color-control" role="group" aria-label={t("canvas.previewColor")} title={t("canvas.previewColorHint")}>
                 <Palette size={13} className="preview-control-icon" />
-                <span className="preview-control-label">配色</span>
+                <span className="preview-control-label">{t("canvas.colors")}</span>
                 <span
                   className="preview-color-swatch-badge"
                   style={{ backgroundColor: activePreviewColor }}
-                  title={`当前预览颜色: ${activePreviewColor}`}
+                  title={t("canvas.previewColorCurrent", { color: activePreviewColor })}
                 />
                 <select
                   value={activePreviewColor}
                   onChange={(event) => setPreviewColor(event.target.value)}
-                  aria-label="选择预览配色"
+                  aria-label={t("canvas.choosePreviewColor")}
                 >
                   {previewColors.map((color) => <option value={color} key={color}>{color}</option>)}
                 </select>
                 {previewColors.length <= 6 ? (
-                  <div className="preview-color-dots" role="group" aria-label="快捷色块点选">
+                  <div className="preview-color-dots" role="group" aria-label={t("canvas.quickColors")}>
                     {previewColors.map((color) => (
                       <button
                         key={color}
                         type="button"
                         className={`preview-color-dot${color.toLowerCase() === activePreviewColor.toLowerCase() ? " is-active" : ""}`}
                         style={{ backgroundColor: color }}
-                        title={`切换为 ${color}`}
+                        title={t("canvas.switchToColor", { color })}
                         onClick={() => setPreviewColor(color)}
                       />
                     ))}
@@ -1059,22 +1067,22 @@ export function CanvasStage(_props: {
             ) : hasRecolorEnabledResources ? (
               <div
                 className="preview-color-control is-unconfigured"
-                title="项目中已有图元启用换色，但尚未配置表盘动态颜色表 (recolorTable)。请在项目属性面板中添加动态颜色表以开启换色预览。"
+                title={t("canvas.recolorMissing")}
               >
                 <Palette size={13} className="preview-control-icon" />
-                <span className="preview-control-label">配色</span>
-                <span className="preview-color-empty-tip">未配置颜色表</span>
+                <span className="preview-control-label">{t("canvas.colors")}</span>
+                <span className="preview-color-empty-tip">{t("canvas.noColorTable")}</span>
               </div>
             ) : null}
             {hasUnitMismatchResources ? (
-              <div className="preview-unit-toggle" role="group" aria-label="温度单位切换" title="用于预览 hideWhenUnitMismatch，不写入 manifest.xml">
-                <span className="preview-unit-label">温度</span>
+              <div className="preview-unit-toggle" role="group" aria-label={t("canvas.temperatureUnit")} title={t("canvas.temperatureUnitHint")}>
+                <span className="preview-unit-label">{t("canvas.temperature")}</span>
                 <div className="unit-switch-capsule">
                   <button
                     type="button"
                     className={`unit-switch-btn${previewTemperatureUnit === "celsius" ? " is-active" : ""}`}
                     onClick={() => setPreviewTemperatureUnit("celsius")}
-                    title="切换为摄氏度 (℃)"
+                    title={t("canvas.switchToCelsius")}
                   >
                     ℃
                   </button>
@@ -1082,7 +1090,7 @@ export function CanvasStage(_props: {
                     type="button"
                     className={`unit-switch-btn${previewTemperatureUnit === "fahrenheit" ? " is-active" : ""}`}
                     onClick={() => setPreviewTemperatureUnit("fahrenheit")}
-                    title="切换为华氏度 (℉)"
+                    title={t("canvas.switchToFahrenheit")}
                   >
                     ℉
                   </button>
@@ -1197,7 +1205,7 @@ export function CanvasStage(_props: {
               : undefined
           }
           role="toolbar"
-          aria-label="画布辅助工具"
+          aria-label={t("canvas.canvasTools")}
           onPointerDown={handleToolbarPointerDown}
           onPointerMove={handleToolbarPointerMove}
           onPointerUp={handleToolbarPointerUp}
@@ -1205,7 +1213,7 @@ export function CanvasStage(_props: {
         >
           <div
             className="canvas-floating-toolbar-handle"
-            title="按住拖动调整位置 · 双击恢复默认位置"
+            title={t("canvas.toolPositionHint")}
             onDoubleClick={handleToolbarResetPosition}
           >
             <GripHorizontal size={14} />
@@ -1215,36 +1223,36 @@ export function CanvasStage(_props: {
             onClick={nextGridMode}
             title={
               gridMode === "none"
-                ? "网格：已关闭 (点击开启左上原点网格)"
+                ? t("canvas.gridOff")
                 : gridMode === "corner"
-                ? "网格：左上原点 (0, 0) · 10px 吸附 (点击切换中心原点网格)"
-                : "网格：中心原点 (Center) · 10px 吸附 (点击关闭网格)"
+                ? t("canvas.gridTopLeft")
+                : t("canvas.gridCenter")
             }
           >
             {gridMode === "center" ? <Crosshair size={15} /> : <Grid3X3 size={15} />}
           </button>
           <div className="floating-divider" />
-          <button className="icon-button" onClick={() => setZoom(zoom + 0.1)} title="放大"><Plus size={15} /></button>
+          <button className="icon-button" onClick={() => setZoom(zoom + 0.1)} title={t("canvas.zoomIn")}><Plus size={15} /></button>
           <span className="zoom-value">{Math.round(zoom * 100)}%</span>
-          <button className="icon-button" onClick={() => setZoom(zoom - 0.1)} title="缩小"><Minus size={15} /></button>
+          <button className="icon-button" onClick={() => setZoom(zoom - 0.1)} title={t("canvas.zoomOut")}><Minus size={15} /></button>
           <div className="floating-divider" />
-          <button className="icon-button" onClick={() => setZoom(1)} title="重置为 100%" aria-label="重置缩放为 100%"><RotateCcw size={15} /></button>
-          <button className="icon-button" onClick={fit} title="适合窗口"><Maximize2 size={15} /></button>
+          <button className="icon-button" onClick={() => setZoom(1)} title={t("canvas.resetZoom")} aria-label={t("canvas.resetZoom")}><RotateCcw size={15} /></button>
+          <button className="icon-button" onClick={fit} title={t("canvas.fitWindow")}><Maximize2 size={15} /></button>
           <div className="floating-divider" />
           <button
             className="icon-button"
             onClick={handleGenerateCurrentThemePreview}
             disabled={generatingPreview}
-            title={generatingPreview ? "正在生成预览图..." : `生成当前主题「${theme?.attrs.name || "未命名"}」的预览图并设置属性`}
-            aria-label="生成预览图"
+            title={generatingPreview ? t("canvas.generatingPreview") : t("canvas.generatePreviewTooltip", { name: theme?.attrs.name || t("common.unnamed") })}
+            aria-label={t("canvas.generatePreview")}
           >
             {generatingPreview ? <Loader2 size={15} className="spin" /> : <Camera size={15} />}
           </button>
         </div>
       </div>
       <div className="canvas-footer">
-        <span>模拟时间 {now.toLocaleTimeString("zh-CN", { hour12: false })}</span>
-        <span>{selectedLayoutId ? "拖动元素调整坐标" : "选择元素开始编辑"}</span>
+        <span>{t("canvas.simulatedTime", { time: now.toLocaleTimeString(language, { hour12: false }) })}</span>
+        <span>{selectedLayoutId ? t("canvas.dragElement") : t("canvas.selectElement")}</span>
       </div>
       {contextMenu ? (
         <ContextMenu

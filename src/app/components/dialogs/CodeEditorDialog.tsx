@@ -41,7 +41,7 @@ export const CodeEditorDialog = memo(function CodeEditorDialog({
   onSave,
   onClose,
 }: CodeEditorDialogProps) {
-  const { translateOr } = useTranslation();
+  const { t, translateOr } = useTranslation();
   const [content, setContent] = useState(initialContent);
   const [lastSavedContent, setLastSavedContent] = useState(initialContent);
   const [canUndo, setCanUndo] = useState(false);
@@ -100,11 +100,11 @@ export const CodeEditorDialog = memo(function CodeEditorDialog({
   const handleSave = useCallback(async (): Promise<boolean> => {
     if (isSaving) return false;
     setIsSaving(true);
-    setSaveFeedback("正在保存...");
+    setSaveFeedback(t("codeEditor.savingFeedback"));
     try {
       await onSave(content);
       setLastSavedContent(content);
-      setSaveFeedback("✓ 已保存");
+      setSaveFeedback(t("codeEditor.savedFeedback"));
       setTimeout(() => setSaveFeedback(null), 2500);
       return true;
     } catch (error) {
@@ -112,13 +112,16 @@ export const CodeEditorDialog = memo(function CodeEditorDialog({
       void dialogManager.alert({
         title: "保存失败",
         message: error instanceof Error ? error.message : "无法保存内容，请检查语法",
+        titleKey: "dialog.saveContentFailedTitle",
+        messageKey: error instanceof Error ? "dialog.errorDetails" : "dialog.saveContentUnknownError",
+        messageParams: error instanceof Error ? { detail: error.message } : undefined,
         type: "error",
       });
       return false;
     } finally {
       setIsSaving(false);
     }
-  }, [content, isSaving, onSave]);
+  }, [content, isSaving, onSave, t]);
 
   // 还原修改
   const handleReset = useCallback(() => {
@@ -179,7 +182,7 @@ export const CodeEditorDialog = memo(function CodeEditorDialog({
         className="modal code-editor-dialog"
         onPointerDown={(event) => event.stopPropagation()}
         role="dialog"
-        aria-label={`编辑 ${filename}`}
+        aria-label={t("codeEditor.editFile", { name: filename })}
       >
         {/* 1. 对话框头部 */}
         <header className="modal-header code-editor-header">
@@ -191,17 +194,17 @@ export const CodeEditorDialog = memo(function CodeEditorDialog({
             ) : (
               <FileText size={18} className="code-editor-file-icon" />
             )}
-            <h2>编辑 {filename}</h2>
+            <h2>{t("codeEditor.editFile", { name: filename })}</h2>
             <span className="code-editor-path-pill" title={displayPath}>
               {displayPath}
             </span>
-            {isDirty ? <span className="code-editor-dirty-badge">● 未保存</span> : null}
+            {isDirty ? <span className="code-editor-dirty-badge">● {t("codeEditor.unsavedBadge")}</span> : null}
           </div>
           <button
             className="icon-button"
             onClick={handleRequestClose}
-            aria-label="关闭编辑器"
-            title="关闭窗口 (Esc)"
+            aria-label={t("codeEditor.closeEditor")}
+            title={t("codeEditor.closeWindow")}
           >
             <X size={18} />
           </button>
@@ -215,30 +218,30 @@ export const CodeEditorDialog = memo(function CodeEditorDialog({
               className={`code-editor-tool-btn is-save${isDirty ? " is-dirty" : ""}`}
               onClick={() => void handleSave()}
               disabled={!isDirty || isSaving}
-              title="保存修改到项目与磁盘 (Ctrl+S)"
+              title={t("codeEditor.saveToProject")}
             >
               <Save size={14} />
-              <span>保存</span>
+              <span>{t("common.save")}</span>
             </button>
             <button
               type="button"
               className="code-editor-tool-btn"
               onClick={handleUndo}
               disabled={!canUndo}
-              title="撤销 (Ctrl+Z)"
+              title={t("codeEditor.undo")}
             >
               <Undo2 size={14} />
-              <span>撤销</span>
+              <span>{t("common.undo")}</span>
             </button>
             <button
               type="button"
               className="code-editor-tool-btn"
               onClick={handleRedo}
               disabled={!canRedo}
-              title="重做 (Ctrl+Y / Ctrl+Shift+Z)"
+              title={t("codeEditor.redo")}
             >
               <Redo2 size={14} />
-              <span>重做</span>
+              <span>{t("common.redo")}</span>
             </button>
           </div>
 
@@ -250,24 +253,24 @@ export const CodeEditorDialog = memo(function CodeEditorDialog({
               className="code-editor-tool-btn is-reset"
               onClick={handleReset}
               disabled={!isDirty}
-              title="丢弃当前所有修改，恢复为上次保存内容"
+              title={t("codeEditor.resetTooltip")}
             >
               <RotateCcw size={14} />
-              <span>还原</span>
+              <span>{t("codeEditor.reset")}</span>
             </button>
             <button
               type="button"
               className="code-editor-tool-btn"
               onClick={() => void handleCopy()}
-              title="复制全部代码内容"
+              title={t("codeEditor.copyAll")}
             >
               {copied ? <Check size={14} color="#059669" /> : <Copy size={14} />}
-              <span>{copied ? "已复制" : "复制代码"}</span>
+              <span>{copied ? t("codeEditor.copied") : t("common.copyCode")}</span>
             </button>
           </div>
 
           <div className="code-editor-toolbar-hint">
-            <span>Tab: 缩进 · Ctrl+S: 保存 · Ctrl+Z: 撤销 · Ctrl+Y: 重做 · Ctrl+F: 查找</span>
+            <span>{t("codeEditor.toolbarHint")}</span>
           </div>
         </div>
 
@@ -292,7 +295,7 @@ export const CodeEditorDialog = memo(function CodeEditorDialog({
             <div className="code-editor-diagnostics">
               <div className="code-editor-diagnostics-header">
                 <AlertCircle size={14} color="#ef4444" />
-                <span>XML 校验未通过（共 {diagnostics.length} 处诊断问题）</span>
+                <span>{t("codeEditor.validationFailed", { count: diagnostics.length })}</span>
               </div>
               <div className="code-editor-diagnostics-list">
                 {diagnostics.map((entry) => (
@@ -320,11 +323,11 @@ export const CodeEditorDialog = memo(function CodeEditorDialog({
         {/* 4. 底部状态栏 */}
         <div className="code-editor-statusbar">
           <div className="code-editor-status-left">
-            <span>行 {stats.line}, 列 {stats.col}</span>
+            <span>{t("codeEditor.cursorPosition", { line: stats.line, col: stats.col })}</span>
             <span className="code-editor-status-dot">·</span>
-            <span>共 {stats.totalLines} 行</span>
+            <span>{t("codeEditor.totalLines", { count: stats.totalLines })}</span>
             <span className="code-editor-status-dot">·</span>
-            <span>{stats.charCount} 字符</span>
+            <span>{t("codeEditor.charCount", { count: stats.charCount })}</span>
             <span className="code-editor-status-dot">·</span>
             <span style={{ fontWeight: 600, color: isLua ? "#10b981" : isXml ? "#38bdf8" : "#94a3b8" }}>
               {language.toUpperCase()}
@@ -337,12 +340,12 @@ export const CodeEditorDialog = memo(function CodeEditorDialog({
               <span className="code-editor-status-feedback">{saveFeedback}</span>
             ) : diagnostics && diagnostics.length > 0 ? (
               <span className="code-editor-status-dirty" style={{ color: "#ef4444" }}>
-                ⚠️ 存在 {diagnostics.length} 处解析/校验问题
+                {t("codeEditor.parseIssues", { count: diagnostics.length })}
               </span>
             ) : isDirty ? (
-              <span className="code-editor-status-dirty">● 未保存修改 (Ctrl+S 保存)</span>
+              <span className="code-editor-status-dirty">{t("codeEditor.unsavedShortcut")}</span>
             ) : (
-              <span className="code-editor-status-clean">已同步到项目</span>
+              <span className="code-editor-status-clean">{t("codeEditor.synced")}</span>
             )}
           </div>
         </div>
@@ -361,18 +364,15 @@ export const CodeEditorDialog = memo(function CodeEditorDialog({
               onPointerDown={(e) => e.stopPropagation()}
               role="alertdialog"
               aria-modal="true"
-              aria-label="未保存的代码修改提示"
+              aria-label={t("codeEditor.unsavedAria")}
             >
               <div className="code-editor-confirm-header">
                 <div className="code-editor-confirm-icon">
                   <AlertTriangle size={20} color="#d97706" />
                 </div>
                 <div className="code-editor-confirm-title-group">
-                  <h3>未保存的代码修改</h3>
-                  <p>
-                    文件 <code>{displayPath}</code> 存在尚未保存的修改。<br />
-                    关闭窗口前是否需要保存这些修改？
-                  </p>
+                  <h3>{t("dialog.unsavedTitle")}</h3>
+                  <p>{t("codeEditor.unsavedFileMessage", { path: displayPath })}</p>
                 </div>
               </div>
               <div className="code-editor-confirm-actions">
@@ -380,9 +380,9 @@ export const CodeEditorDialog = memo(function CodeEditorDialog({
                   type="button"
                   className="code-editor-confirm-btn is-cancel"
                   onClick={() => setShowCloseConfirm(false)}
-                  title="不保存也不关闭，回到编辑窗口"
+                  title={t("codeEditor.keepEditingTooltip")}
                 >
-                  取消
+                  {t("common.cancel")}
                 </button>
                 <button
                   type="button"
@@ -391,9 +391,9 @@ export const CodeEditorDialog = memo(function CodeEditorDialog({
                     setShowCloseConfirm(false);
                     onClose();
                   }}
-                  title="不保存且直接关闭窗口"
+                  title={t("codeEditor.discardTooltip")}
                 >
-                  放弃
+                  {t("codeEditor.discard")}
                 </button>
                 <button
                   type="button"
@@ -406,9 +406,9 @@ export const CodeEditorDialog = memo(function CodeEditorDialog({
                     }
                   }}
                   disabled={isSaving}
-                  title="保存修改之后关闭窗口"
+                  title={t("codeEditor.saveTooltip")}
                 >
-                  {isSaving ? "正在保存..." : "保存"}
+                  {isSaving ? t("codeEditor.saving") : t("common.save")}
                 </button>
               </div>
             </div>

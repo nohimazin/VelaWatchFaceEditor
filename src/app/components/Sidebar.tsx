@@ -40,6 +40,7 @@ import {
   type ResourceFileProgress,
 } from "../core/projectIO";
 import { RESOURCE_DEFINITION_MAP } from "../editor/manifestEditorSchema";
+import { resourceGroupLabelKey, resourceTypeLabelKey } from "../editor/displayLabels";
 import { measureResource } from "../core/measure";
 import { getResourceName, isImageAsset, isPreviewResource, isReservedAssetFolder, normalizePath, type ProjectAsset, type WatchfacePreviewContext, type WatchfaceProject, type WatchfaceResource } from "../core/model";
 import { useEditorStore } from "../store/editorStore";
@@ -50,10 +51,11 @@ import { FileOperationProgressDialog, type FileOperationState } from "./FileOper
 import { setDragGhost } from "../core/dragGhost";
 import { dialogManager } from "../core/dialog";
 import { ContextMenu, type ContextMenuEntry } from "./ContextMenu";
+import { translateOr, useTranslation } from "../i18n";
 
 type SidebarTab = "layouts" | "resources" | "files";
 
-const RESOURCE_GROUP_ORDER = ["基础", "数据", "组合"] as const;
+const RESOURCE_GROUP_ORDER = ["base", "data", "composite"] as const;
 type ResourceGroupName = (typeof RESOURCE_GROUP_ORDER)[number];
 
 interface AssetTreeNode {
@@ -171,6 +173,7 @@ function AssetTreeBranch({
   onRenameFolder: (path: string) => void;
   onDeleteFolder: (path: string) => void;
 }) {
+  const { t } = useTranslation();
   const isCollapsed = collapsed.has(node.path);
   const folders = [...node.folders.values()].sort((left, right) => left.name.localeCompare(right.name));
   const files = [...node.files].sort((left, right) => left.path.localeCompare(right.path));
@@ -212,13 +215,13 @@ function AssetTreeBranch({
           event.dataTransfer.setData("application/x-watchface-folder", node.path);
         }}
         onDoubleClick={() => onToggleFolder(node.path)}
-        title={isReserved ? "系统保留文件夹（自动生成，不可重命名或删除）" : node.path ? "拖到其他文件夹可移动" : "可接收文件或文件夹"}
+        title={isReserved ? t("sidebar.reservedFolder") : node.path ? t("sidebar.dragToMove") : t("sidebar.dropHint")}
       >
         <button
           className="asset-folder-toggle"
           onClick={() => onToggleFolder(node.path)}
           onDoubleClick={(event) => event.stopPropagation()}
-          title={isCollapsed ? "展开" : "折叠"}
+          title={isCollapsed ? t("common.expand") : t("common.collapse")}
         >
           {isCollapsed ? <ChevronRight size={14} /> : <ChevronDown size={14} />}
         </button>
@@ -238,10 +241,10 @@ function AssetTreeBranch({
           className="asset-folder-actions"
           onDoubleClick={(event) => event.stopPropagation()}
         >
-          <button onClick={() => onImportFiles(node.path)} title="导入文件"><FolderInput size={14} /></button>
-          <button onClick={() => onCreateFolder(node.path)} title="新建子文件夹"><Plus size={14} /></button>
-          {node.path && !isReserved ? <button onClick={() => onRenameFolder(node.path)} title="重命名文件夹"><Pencil size={14} /></button> : null}
-          {node.path && !isReserved ? <button className="is-danger" onClick={() => onDeleteFolder(node.path)} title="永久删除文件夹"><X size={14} /></button> : null}
+          <button onClick={() => onImportFiles(node.path)} title={t("sidebar.importAsset")}><FolderInput size={14} /></button>
+          <button onClick={() => onCreateFolder(node.path)} title={t("sidebar.newSubfolder")}><Plus size={14} /></button>
+          {node.path && !isReserved ? <button onClick={() => onRenameFolder(node.path)} title={t("sidebar.renameFolder")}><Pencil size={14} /></button> : null}
+          {node.path && !isReserved ? <button className="is-danger" onClick={() => onDeleteFolder(node.path)} title={t("sidebar.deleteFolder")}><X size={14} /></button> : null}
         </div>
       </div>
       {!isCollapsed ? (
@@ -304,6 +307,7 @@ interface AssetTreeFileRowProps {
 }
 
 function AssetTreeItemIcon({ asset }: { asset: ProjectAsset }) {
+  const { t } = useTranslation();
   if (isImage(asset)) {
     return (
       <span className="asset-tree-thumb">
@@ -313,16 +317,16 @@ function AssetTreeItemIcon({ asset }: { asset: ProjectAsset }) {
   }
   const lower = asset.path.toLowerCase();
   if (lower.endsWith(".lua")) {
-    return <span className="asset-tree-type-icon is-lua" title="Lua 脚本"><FileCode size={18} /></span>;
+    return <span className="asset-tree-type-icon is-lua" title={t("sidebar.fileTypeLua")}><FileCode size={18} /></span>;
   }
   if (lower.endsWith(".json") || lower.endsWith(".xml")) {
-    return <span className="asset-tree-type-icon is-data" title="数据配置"><Braces size={18} /></span>;
+    return <span className="asset-tree-type-icon is-data" title={t("sidebar.fileTypeConfig")}><Braces size={18} /></span>;
   }
   if (lower.endsWith(".bin") || lower.endsWith(".dat")) {
-    return <span className="asset-tree-type-icon is-bin" title="二进制数据"><Binary size={18} /></span>;
+    return <span className="asset-tree-type-icon is-bin" title={t("sidebar.fileTypeBinary")}><Binary size={18} /></span>;
   }
   if (lower.endsWith(".txt") || lower.endsWith(".md")) {
-    return <span className="asset-tree-type-icon is-text" title="文本文件"><FileText size={18} /></span>;
+    return <span className="asset-tree-type-icon is-text" title={t("sidebar.fileTypeText")}><FileText size={18} /></span>;
   }
   return <span className="asset-tree-type-icon is-generic"><File size={18} /></span>;
 }
@@ -337,6 +341,7 @@ const AssetTreeFileRow = memo(function AssetTreeFileRow({
   onRenameFile,
   onDeleteFile,
 }: AssetTreeFileRowProps) {
+  const { t } = useTranslation();
   const rowRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -356,7 +361,7 @@ const AssetTreeFileRow = memo(function AssetTreeFileRow({
       onClick={(event) => onSelectFile(asset.path, event)}
       onDragStart={(event) => onStartFileDrag(asset.path, event)}
       onDragEnd={onEndFileDrag}
-      title="单击选择；Ctrl 多选；Shift 连选；拖到文件夹可移动"
+      title={t("sidebar.selectHint")}
     >
       <AssetTreeItemIcon asset={asset} />
       <span className="asset-tree-file-label"><strong>{filename}</strong><small>{asset.path}</small></span>
@@ -373,7 +378,7 @@ const AssetTreeFileRow = memo(function AssetTreeFileRow({
               a.click();
               a.remove();
             }}
-            title="另存为 PNG"
+            title={t("sidebar.saveAsPng")}
           >
             <Download size={14} />
           </button>
@@ -389,13 +394,13 @@ const AssetTreeFileRow = memo(function AssetTreeFileRow({
               a.click();
               a.remove();
             }}
-            title="导出文件"
+            title={t("sidebar.exportFile")}
           >
             <Download size={14} />
           </button>
         )}
-        <button onClick={(event) => { event.stopPropagation(); onRenameFile(asset.path); }} title="重命名文件"><Pencil size={14} /></button>
-        <button className="is-danger" onClick={(event) => { event.stopPropagation(); onDeleteFile(asset.path); }} title="永久删除文件"><X size={14} /></button>
+        <button onClick={(event) => { event.stopPropagation(); onRenameFile(asset.path); }} title={t("sidebar.renameFile")}><Pencil size={14} /></button>
+        <button className="is-danger" onClick={(event) => { event.stopPropagation(); onDeleteFile(asset.path); }} title={t("sidebar.deleteFile")}><X size={14} /></button>
       </div>
     </div>
   );
@@ -412,6 +417,7 @@ const ResourceRowThumb = memo(function ResourceRowThumb({
   preview: WatchfacePreviewContext;
   now: Date;
 }) {
+  const { t } = useTranslation();
   const dimensions = measureResource(project, resource, preview.color);
   const rendererRef = useRef<HTMLSpanElement>(null);
   const hasKnownSize =
@@ -442,7 +448,7 @@ const ResourceRowThumb = memo(function ResourceRowThumb({
   const offsetX = (34 - width * scale) / 2;
   const offsetY = (34 - height * scale) / 2;
   return (
-    <span className="resource-row-thumb" title={`静态预览：${RESOURCE_DEFINITION_MAP[resource.type].label}`}>
+    <span className="resource-row-thumb" title={t("sidebar.staticPreview", { label: translateOr(resourceTypeLabelKey(resource.type), RESOURCE_DEFINITION_MAP[resource.type].label) })}>
       <span ref={rendererRef} className="resource-row-thumb-renderer" style={{ left: `${offsetX}px`, top: `${offsetY}px`, transform: `scale(${scale})` }}>
         <ResourceRenderer
           project={project}
@@ -496,6 +502,7 @@ const ResourceRowItem = memo(function ResourceRowItem({
   onDragLeave,
   onDrop,
 }: ResourceRowItemProps) {
+  const { t } = useTranslation();
   const rowRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -525,21 +532,22 @@ const ResourceRowItem = memo(function ResourceRowItem({
         draggable
         onDragStart={(event) => onDragStart(resource, event)}
         onDragEnd={onDragEnd}
-        title="拖动排序"
+        title={t("sidebar.dragToReorder")}
       >
         <GripVertical size={13} />
       </button>
       <button className="resource-row-main" onClick={() => onSelect(resource.id)}>
         <ResourceRowThumb project={project} resource={resource} preview={thumbnailPreview} now={thumbnailNow} />
-        <span><strong>{getResourceName(resource)}</strong><small>{RESOURCE_DEFINITION_MAP[resource.type].label}</small></span>
+        <span><strong>{getResourceName(resource)}</strong><small>{translateOr(resourceTypeLabelKey(resource.type), RESOURCE_DEFINITION_MAP[resource.type].label)}</small></span>
       </button>
-      <button className="resource-copy" onClick={() => onDuplicate(resource.id)} title="复制资源"><Copy size={14} /></button>
-      <button className="resource-add-canvas" onClick={() => onAddLayout(resource.id)} title="添加到当前主题"><Plus size={15} /></button>
+      <button className="resource-copy" onClick={() => onDuplicate(resource.id)} title={t("sidebar.copyResource")}><Copy size={14} /></button>
+      <button className="resource-add-canvas" onClick={() => onAddLayout(resource.id)} title={t("sidebar.addToTheme")}><Plus size={15} /></button>
     </div>
   );
 });
 
 export function Sidebar({ projectDirectory }: { projectDirectory: FileSystemDirectoryHandle | null }) {
+  const { t, language } = useTranslation();
   const project = useEditorStore((state) => state.project);
   const selectedThemeId = useEditorStore((state) => state.selectedThemeId);
   const selection = useEditorStore((state) => state.selection);
@@ -650,7 +658,7 @@ export function Sidebar({ projectDirectory }: { projectDirectory: FileSystemDire
   const handleDragStart = useCallback((resource: WatchfaceResource, event: DragEvent<HTMLButtonElement>) => {
     setDraggedResourceId(resource.id);
     event.dataTransfer.effectAllowed = "move";
-    setDragGhost(event, getResourceName(resource), RESOURCE_DEFINITION_MAP[resource.type].label);
+    setDragGhost(event, getResourceName(resource), translateOr(resourceTypeLabelKey(resource.type), RESOURCE_DEFINITION_MAP[resource.type].label));
   }, []);
 
   const handleDragEnd = useCallback(() => {
@@ -737,7 +745,7 @@ export function Sidebar({ projectDirectory }: { projectDirectory: FileSystemDire
     return [
       {
         id: "duplicate",
-        label: "复制图层",
+        label: t("canvas.duplicateLayer"),
         icon: <Copy size={14} />,
         shortcut: "Ctrl+D",
         onClick: () => duplicateLayout(theme.id, targetLayout.id),
@@ -745,28 +753,28 @@ export function Sidebar({ projectDirectory }: { projectDirectory: FileSystemDire
       { type: "separator" },
       {
         id: "bring-to-front",
-        label: "置于顶层",
+        label: t("canvas.bringToFront"),
         icon: <ChevronsUp size={14} />,
         disabled: currentIndex >= total - 1,
         onClick: () => reorderLayout(theme.id, targetLayout.id, total - 1),
       },
       {
         id: "move-up",
-        label: "上移一层",
+        label: t("canvas.moveUp"),
         icon: <ArrowUp size={14} />,
         disabled: currentIndex >= total - 1,
         onClick: () => moveLayout(theme.id, targetLayout.id, 1),
       },
       {
         id: "move-down",
-        label: "下移一层",
+        label: t("canvas.moveDown"),
         icon: <ArrowDown size={14} />,
         disabled: currentIndex <= 0,
         onClick: () => moveLayout(theme.id, targetLayout.id, -1),
       },
       {
         id: "send-to-back",
-        label: "置于底层",
+        label: t("canvas.sendToBack"),
         icon: <ChevronsDown size={14} />,
         disabled: currentIndex <= 0,
         onClick: () => reorderLayout(theme.id, targetLayout.id, 0),
@@ -774,14 +782,14 @@ export function Sidebar({ projectDirectory }: { projectDirectory: FileSystemDire
       { type: "separator" },
       {
         id: "delete",
-        label: "删除图层",
+        label: t("canvas.deleteLayer"),
         icon: <Trash2 size={14} />,
         shortcut: "Delete",
         danger: true,
         onClick: () => removeLayout(theme.id, targetLayout.id),
       },
     ];
-  }, [contextMenu, theme, project, duplicateLayout, updateLayout, reorderLayout, moveLayout, removeLayout]);
+  }, [contextMenu, theme, project, duplicateLayout, updateLayout, reorderLayout, moveLayout, removeLayout, t, language]);
 
   useEffect(() => {
     setCollapsedFolders(new Set(useEditorStore.getState().project.assetFolders ?? []));
@@ -924,6 +932,9 @@ export function Sidebar({ projectDirectory }: { projectDirectory: FileSystemDire
       void dialogManager.alert({
         title: "导入资源失败",
         message: error instanceof Error ? error.message : "导入资源失败",
+        titleKey: "dialog.importResourceFailedTitle",
+        messageKey: error instanceof Error ? "dialog.errorDetails" : "dialog.importResourceUnknownError",
+        messageParams: error instanceof Error ? { detail: error.message } : undefined,
         type: "error",
       });
     } finally {
@@ -987,20 +998,27 @@ export function Sidebar({ projectDirectory }: { projectDirectory: FileSystemDire
   const createFolder = async (parentFolder: string) => {
     const rawName = await dialogManager.prompt({
       title: "新建文件夹",
+      titleKey: "dialog.createFolderTitle",
       message: `在 resources/${parentFolder ? `${parentFolder}/` : ""} 下新建文件夹`,
-      defaultValue: "新建文件夹",
+      messageKey: "dialog.createFolderMessage",
+      messageParams: { directory: parentFolder ? `resources/${parentFolder}/` : "resources/" },
+      defaultValue: t("dialog.newFolderDefault"),
+      placeholderKey: "dialog.createFolderPlaceholder",
       validate: (val) => {
         const trimmed = val.trim();
-        if (!trimmed) return "文件夹名称不能为空";
+        if (!trimmed) return { messageKey: "dialog.folderNameRequired", fallback: "文件夹名称不能为空" };
         if (trimmed === "." || trimmed === ".." || /[\\/:*?"<>|]/.test(trimmed)) {
-          return "文件夹名称不能包含 \\ / : * ? \" < > |，也不能为 . 或 ..";
+          return {
+            messageKey: "dialog.invalidFolderNameCharacters",
+            fallback: "文件夹名称不能包含 \\ / : * ? \" < > |，也不能为 . 或 ..",
+          };
         }
         if (!parentFolder && isReservedAssetFolder(trimmed)) {
-          return "不能使用系统保留文件夹名称 (_preview、_widget 或 _lua)";
+          return { messageKey: "dialog.reservedFolderName", fallback: "不能使用系统保留文件夹名称 (_preview、_widget 或 _lua)" };
         }
         const path = parentFolder ? `${parentFolder}/${trimmed}` : trimmed;
         if ((project.assetFolders ?? []).includes(path) || project.assets[path]) {
-          return `resources/${path} 已存在`;
+          return { messageKey: "dialog.pathAlreadyExists", fallback: `resources/${path} 已存在`, params: { path } };
         }
         return null;
       },
@@ -1017,6 +1035,9 @@ export function Sidebar({ projectDirectory }: { projectDirectory: FileSystemDire
       void dialogManager.alert({
         title: "新建文件夹失败",
         message: error instanceof Error ? error.message : "新建文件夹失败",
+        titleKey: "dialog.createFolderFailedTitle",
+        messageKey: error instanceof Error ? "dialog.errorDetails" : "dialog.createFolderUnknownError",
+        messageParams: error instanceof Error ? { detail: error.message } : undefined,
         type: "error",
       });
       finishResourceMutation();
@@ -1026,6 +1047,9 @@ export function Sidebar({ projectDirectory }: { projectDirectory: FileSystemDire
       void dialogManager.alert({
         title: "创建失败",
         message: `resources/${path} 已存在`,
+        titleKey: "dialog.createFailedTitle",
+        messageKey: "dialog.pathAlreadyExists",
+        messageParams: { path },
         type: "warning",
       });
       finishResourceMutation();
@@ -1043,23 +1067,33 @@ export function Sidebar({ projectDirectory }: { projectDirectory: FileSystemDire
 
   const renameFolder = async (path: string) => {
     if (isReservedAssetFolder(path)) {
-      void dialogManager.alert({ title: "禁止重命名", message: `resources/${path} 为系统保留文件夹，不可修改名称`, type: "warning" });
+      void dialogManager.alert({
+        title: "禁止重命名", message: `resources/${path} 为系统保留文件夹，不可修改名称`,
+        titleKey: "dialog.renameReservedFolderTitle", messageKey: "dialog.renameReservedFolderMessage", messageParams: { path }, type: "warning",
+      });
       return;
     }
     const parts = path.split("/");
     const currentName = parts.at(-1) ?? "";
     const rawName = await dialogManager.prompt({
       title: "重命名文件夹",
+      titleKey: "dialog.renameFolderTitle",
       message: `重命名 resources/${path}`,
+      messageKey: "dialog.renameResourceMessage",
+      messageParams: { path },
       defaultValue: currentName,
+      placeholderKey: "dialog.renameFolderPlaceholder",
       validate: (val) => {
         const trimmed = val.trim();
-        if (!trimmed) return "文件夹名称不能为空";
+        if (!trimmed) return { messageKey: "dialog.folderNameRequired", fallback: "文件夹名称不能为空" };
         if (trimmed === "." || trimmed === ".." || /[\\/:*?"<>|]/.test(trimmed)) {
-          return "文件夹名称不能包含 \\ / : * ? \" < > |，也不能为 . 或 ..";
+          return {
+            messageKey: "dialog.invalidFolderNameCharacters",
+            fallback: "文件夹名称不能包含 \\ / : * ? \" < > |，也不能为 . 或 ..",
+          };
         }
         if (parts.length === 1 && isReservedAssetFolder(trimmed)) {
-          return "不能使用系统保留文件夹名称 (_preview、_widget 或 _lua)";
+          return { messageKey: "dialog.reservedFolderName", fallback: "不能使用系统保留文件夹名称 (_preview、_widget 或 _lua)" };
         }
         return null;
       },
@@ -1075,6 +1109,7 @@ export function Sidebar({ projectDirectory }: { projectDirectory: FileSystemDire
           void dialogManager.alert({
             title: "重命名失败",
             message: `resources/${targetPath} 已存在，未重命名文件夹`,
+            titleKey: "dialog.renameFailedTitle", messageKey: "dialog.renameFolderConflictMessage", messageParams: { path: targetPath },
             type: "warning",
           });
           return;
@@ -1083,6 +1118,7 @@ export function Sidebar({ projectDirectory }: { projectDirectory: FileSystemDire
           void dialogManager.alert({
             title: "重命名失败",
             message: `resources/${path} 不存在，请等待资源管理同步后重试`,
+            titleKey: "dialog.renameFailedTitle", messageKey: "dialog.renameResourceMissingMessage", messageParams: { path },
             type: "warning",
           });
           return;
@@ -1093,6 +1129,7 @@ export function Sidebar({ projectDirectory }: { projectDirectory: FileSystemDire
           void dialogManager.alert({
             title: "重命名失败",
             message: `resources/${targetPath} 已存在，未重命名文件夹`,
+            titleKey: "dialog.renameFailedTitle", messageKey: "dialog.renameFolderConflictMessage", messageParams: { path: targetPath },
             type: "warning",
           });
           return;
@@ -1103,6 +1140,7 @@ export function Sidebar({ projectDirectory }: { projectDirectory: FileSystemDire
         void dialogManager.alert({
           title: "状态同步提示",
           message: "文件夹已在磁盘重命名，但编辑器状态未能同步，请等待资源管理自动刷新",
+          titleKey: "dialog.stateSyncWarningTitle", messageKey: "dialog.folderRenameSyncWarningMessage",
           type: "warning",
         });
         return;
@@ -1126,6 +1164,9 @@ export function Sidebar({ projectDirectory }: { projectDirectory: FileSystemDire
       void dialogManager.alert({
         title: "重命名文件夹失败",
         message: error instanceof Error ? error.message : "重命名文件夹失败",
+        titleKey: "dialog.renameFolderFailedTitle",
+        messageKey: error instanceof Error ? "dialog.errorDetails" : "dialog.renameFolderUnknownError",
+        messageParams: error instanceof Error ? { detail: error.message } : undefined,
         type: "error",
       });
     } finally {
@@ -1135,7 +1176,10 @@ export function Sidebar({ projectDirectory }: { projectDirectory: FileSystemDire
 
   const deleteFolder = async (path: string) => {
     if (isReservedAssetFolder(path)) {
-      void dialogManager.alert({ title: "禁止删除", message: `resources/${path} 为系统保留文件夹，不可删除`, type: "warning" });
+      void dialogManager.alert({
+        title: "禁止删除", message: `resources/${path} 为系统保留文件夹，不可删除`,
+        titleKey: "dialog.deleteReservedFolderTitle", messageKey: "dialog.deleteReservedFolderMessage", messageParams: { path }, type: "warning",
+      });
       return;
     }
     const fileCount = Object.keys(project.assets).filter((assetPath) => assetPath.startsWith(`${path}/`)).length;
@@ -1160,6 +1204,9 @@ export function Sidebar({ projectDirectory }: { projectDirectory: FileSystemDire
       void dialogManager.alert({
         title: "删除文件夹失败",
         message: error instanceof Error ? error.message : "删除文件夹失败",
+        titleKey: "dialog.deleteFolderFailedTitle",
+        messageKey: error instanceof Error ? "dialog.errorDetails" : "dialog.deleteFolderUnknownError",
+        messageParams: error instanceof Error ? { detail: error.message } : undefined,
         type: "error",
       });
       finishResourceMutation();
@@ -1184,13 +1231,20 @@ export function Sidebar({ projectDirectory }: { projectDirectory: FileSystemDire
     const currentName = parts.at(-1) ?? "";
     const rawName = await dialogManager.prompt({
       title: "重命名文件",
+      titleKey: "dialog.renameFileTitle",
       message: `重命名 resources/${path}`,
+      messageKey: "dialog.renameResourceMessage",
+      messageParams: { path },
       defaultValue: currentName,
+      placeholderKey: "dialog.renameFilePlaceholder",
       validate: (value) => {
         const trimmed = value.trim();
-        if (!trimmed) return "文件名不能为空";
+        if (!trimmed) return { messageKey: "dialog.fileNameRequired", fallback: "文件名不能为空" };
         if (trimmed === "." || trimmed === ".." || /[\\/:*?\"<>|]/.test(trimmed)) {
-          return "文件名不能包含 \\ / : * ? \" < > |，也不能为 . 或 ..";
+          return {
+            messageKey: "dialog.invalidFileNameCharacters",
+            fallback: "文件名不能包含 \\ / : * ? \" < > |，也不能为 . 或 ..",
+          };
         }
         return null;
       },
@@ -1203,28 +1257,28 @@ export function Sidebar({ projectDirectory }: { projectDirectory: FileSystemDire
       if (projectDirectory) {
         const result = await renameResourceFile(projectDirectory, path, newName);
         if (result === "conflict") {
-          void dialogManager.alert({ title: "重命名失败", message: `resources/${targetPath} 已存在`, type: "warning" });
+          void dialogManager.alert({ title: "重命名失败", message: `resources/${targetPath} 已存在`, titleKey: "dialog.renameFailedTitle", messageKey: "dialog.pathAlreadyExists", messageParams: { path: targetPath }, type: "warning" });
           return;
         }
         if (result === "missing") {
-          void dialogManager.alert({ title: "重命名失败", message: `resources/${path} 不存在，请等待资源管理同步后重试`, type: "warning" });
+          void dialogManager.alert({ title: "重命名失败", message: `resources/${path} 不存在，请等待资源管理同步后重试`, titleKey: "dialog.renameFailedTitle", messageKey: "dialog.renameResourceMissingMessage", messageParams: { path }, type: "warning" });
           return;
         }
         if (result !== "moved") return;
       } else {
         if (project.assets[targetPath]) {
-          void dialogManager.alert({ title: "重命名失败", message: `resources/${targetPath} 已存在`, type: "warning" });
+          void dialogManager.alert({ title: "重命名失败", message: `resources/${targetPath} 已存在`, titleKey: "dialog.renameFailedTitle", messageKey: "dialog.pathAlreadyExists", messageParams: { path: targetPath }, type: "warning" });
           return;
         }
       }
       if (renameAsset(path, newName) !== "moved") {
-        void dialogManager.alert({ title: "状态同步提示", message: "文件已在磁盘重命名，但编辑器状态未能同步，请等待资源管理自动刷新", type: "warning" });
+        void dialogManager.alert({ title: "状态同步提示", message: "文件已在磁盘重命名，但编辑器状态未能同步，请等待资源管理自动刷新", titleKey: "dialog.stateSyncWarningTitle", messageKey: "dialog.fileRenameSyncWarningMessage", type: "warning" });
         return;
       }
       setSelectedAssetPaths((current) => new Set([...current].map((entry) => entry === path ? targetPath : entry)));
       if (selectionAnchorRef.current === path) selectionAnchorRef.current = targetPath;
     } catch (error) {
-      void dialogManager.alert({ title: "重命名文件失败", message: error instanceof Error ? error.message : "重命名文件失败", type: "error" });
+      void dialogManager.alert({ title: "重命名文件失败", message: error instanceof Error ? error.message : "重命名文件失败", titleKey: "dialog.renameFileFailedTitle", messageKey: error instanceof Error ? "dialog.errorDetails" : "dialog.renameFileUnknownError", messageParams: error instanceof Error ? { detail: error.message } : undefined, type: "error" });
     } finally {
       finishResourceMutation();
     }
@@ -1248,13 +1302,13 @@ export function Sidebar({ projectDirectory }: { projectDirectory: FileSystemDire
         await deleteResourceFile(projectDirectory, path);
       }
       if (!removeAsset(path)) {
-        void dialogManager.alert({ title: "状态同步提示", message: "文件已从磁盘删除，但编辑器状态未能同步，请等待资源管理自动刷新", type: "warning" });
+        void dialogManager.alert({ title: "状态同步提示", message: "文件已从磁盘删除，但编辑器状态未能同步，请等待资源管理自动刷新", titleKey: "dialog.stateSyncWarningTitle", messageKey: "dialog.fileDeleteSyncWarningMessage", type: "warning" });
         return;
       }
       setSelectedAssetPaths((current) => new Set([...current].filter((entry) => entry !== path)));
       if (selectionAnchorRef.current === path) selectionAnchorRef.current = "";
     } catch (error) {
-      void dialogManager.alert({ title: "永久删除文件失败", message: error instanceof Error ? error.message : "永久删除文件失败", type: "error" });
+      void dialogManager.alert({ title: "永久删除文件失败", message: error instanceof Error ? error.message : "永久删除文件失败", titleKey: "dialog.permanentlyDeleteFileFailedTitle", messageKey: error instanceof Error ? "dialog.errorDetails" : "dialog.permanentlyDeleteFileUnknownError", messageParams: error instanceof Error ? { detail: error.message } : undefined, type: "error" });
     } finally {
       finishResourceMutation();
     }
@@ -1315,6 +1369,7 @@ export function Sidebar({ projectDirectory }: { projectDirectory: FileSystemDire
           void dialogManager.alert({
             title: "移动文件冲突",
             message: `resources/${result.path} 已存在，未移动文件`,
+            titleKey: "dialog.moveFileConflictTitle", messageKey: "dialog.moveFileConflictMessage", messageParams: { path: String(result.path) },
             type: "warning",
           });
           return;
@@ -1323,6 +1378,7 @@ export function Sidebar({ projectDirectory }: { projectDirectory: FileSystemDire
           void dialogManager.alert({
             title: "移动文件失败",
             message: `resources/${result.path} 不存在，请重新打开项目`,
+            titleKey: "dialog.moveFileFailedTitle", messageKey: "dialog.moveResourceMissingMessage", messageParams: { path: String(result.path) },
             type: "warning",
           });
           return;
@@ -1336,6 +1392,7 @@ export function Sidebar({ projectDirectory }: { projectDirectory: FileSystemDire
             void dialogManager.alert({
               title: "移动文件冲突",
               message: `resources/${targetPath} 已存在，未移动文件`,
+              titleKey: "dialog.moveFileConflictTitle", messageKey: "dialog.moveFileConflictMessage", messageParams: { path: targetPath },
               type: "warning",
             });
             return;
@@ -1347,6 +1404,7 @@ export function Sidebar({ projectDirectory }: { projectDirectory: FileSystemDire
         void dialogManager.alert({
           title: "状态同步提示",
           message: "文件已在磁盘移动，但编辑器状态未能同步，请重新打开项目",
+          titleKey: "dialog.stateSyncWarningTitle", messageKey: "dialog.fileMoveSyncWarningMessage",
           type: "warning",
         });
         return;
@@ -1361,6 +1419,9 @@ export function Sidebar({ projectDirectory }: { projectDirectory: FileSystemDire
       void dialogManager.alert({
         title: "移动文件失败",
         message: error instanceof Error ? error.message : "移动文件失败",
+        titleKey: "dialog.moveFileFailedTitle",
+        messageKey: error instanceof Error ? "dialog.errorDetails" : "dialog.moveFileUnknownError",
+        messageParams: error instanceof Error ? { detail: error.message } : undefined,
         type: "error",
       });
     } finally {
@@ -1374,6 +1435,7 @@ export function Sidebar({ projectDirectory }: { projectDirectory: FileSystemDire
       void dialogManager.alert({
         title: "无效操作",
         message: `resources/${sourcePath} 为系统保留文件夹，不可移动`,
+        titleKey: "dialog.invalidMoveTitle", messageKey: "dialog.moveReservedFolderMessage", messageParams: { path: sourcePath },
         type: "warning",
       });
       return;
@@ -1387,6 +1449,8 @@ export function Sidebar({ projectDirectory }: { projectDirectory: FileSystemDire
           void dialogManager.alert({
             title: "移动文件夹冲突",
             message: `resources/${targetFolder ? `${targetFolder}/` : ""}${folderName} 已存在，未移动文件夹`,
+            titleKey: "dialog.moveFolderConflictTitle", messageKey: "dialog.moveFolderConflictMessage",
+            messageParams: { path: targetFolder ? `${targetFolder}/${folderName}` : String(folderName) },
             type: "warning",
           });
           return;
@@ -1395,6 +1459,7 @@ export function Sidebar({ projectDirectory }: { projectDirectory: FileSystemDire
           void dialogManager.alert({
             title: "无效操作",
             message: "不能把文件夹移动到自身或其子目录中",
+            titleKey: "dialog.invalidMoveTitle", messageKey: "dialog.moveFolderIntoSelfMessage",
             type: "warning",
           });
           return;
@@ -1403,6 +1468,7 @@ export function Sidebar({ projectDirectory }: { projectDirectory: FileSystemDire
           void dialogManager.alert({
             title: "移动文件夹失败",
             message: `resources/${sourcePath} 不存在，请重新打开项目`,
+            titleKey: "dialog.moveFolderFailedTitle", messageKey: "dialog.moveResourceMissingMessage", messageParams: { path: sourcePath },
             type: "warning",
           });
           return;
@@ -1415,6 +1481,7 @@ export function Sidebar({ projectDirectory }: { projectDirectory: FileSystemDire
           void dialogManager.alert({
             title: "无效操作",
             message: "不能把文件夹移动到自身或其子目录中",
+            titleKey: "dialog.invalidMoveTitle", messageKey: "dialog.moveFolderIntoSelfMessage",
             type: "warning",
           });
           return;
@@ -1423,6 +1490,7 @@ export function Sidebar({ projectDirectory }: { projectDirectory: FileSystemDire
           void dialogManager.alert({
             title: "移动文件夹冲突",
             message: `resources/${targetPath} 已存在，未移动文件夹`,
+            titleKey: "dialog.moveFolderConflictTitle", messageKey: "dialog.moveFolderConflictMessage", messageParams: { path: targetPath },
             type: "warning",
           });
           return;
@@ -1433,6 +1501,7 @@ export function Sidebar({ projectDirectory }: { projectDirectory: FileSystemDire
         void dialogManager.alert({
           title: "状态同步提示",
           message: "文件夹已在磁盘移动，但编辑器状态未能同步，请重新打开项目",
+          titleKey: "dialog.stateSyncWarningTitle", messageKey: "dialog.folderMoveSyncWarningMessage",
           type: "warning",
         });
         return;
@@ -1457,6 +1526,9 @@ export function Sidebar({ projectDirectory }: { projectDirectory: FileSystemDire
       void dialogManager.alert({
         title: "移动文件夹失败",
         message: error instanceof Error ? error.message : "移动文件夹失败",
+        titleKey: "dialog.moveFolderFailedTitle",
+        messageKey: error instanceof Error ? "dialog.errorDetails" : "dialog.moveFolderUnknownError",
+        messageParams: error instanceof Error ? { detail: error.message } : undefined,
         type: "error",
       });
     } finally {
@@ -1466,10 +1538,10 @@ export function Sidebar({ projectDirectory }: { projectDirectory: FileSystemDire
 
   return (
     <aside className="sidebar panel-surface">
-      <nav className="sidebar-tabs" aria-label="编辑器侧栏">
-        <button className={tab === "layouts" ? "is-active" : ""} onClick={() => setTab("layouts")}><Layers3 size={15} />布局</button>
-        <button className={tab === "resources" ? "is-active" : ""} onClick={() => setTab("resources")}><Box size={15} />资源</button>
-        <button className={tab === "files" ? "is-active" : ""} onClick={() => setTab("files")}><Folder size={15} />文件</button>
+      <nav className="sidebar-tabs" aria-label={t("sidebar.editorSidebar")}>
+        <button className={tab === "layouts" ? "is-active" : ""} onClick={() => setTab("layouts")}><Layers3 size={15} />{t("sidebar.layout")}</button>
+        <button className={tab === "resources" ? "is-active" : ""} onClick={() => setTab("resources")}><Box size={15} />{t("sidebar.resources")}</button>
+        <button className={tab === "files" ? "is-active" : ""} onClick={() => setTab("files")}><Folder size={15} />{t("sidebar.files")}</button>
       </nav>
 
       {tab === "layouts" ? (
@@ -1540,7 +1612,7 @@ export function Sidebar({ projectDirectory }: { projectDirectory: FileSystemDire
                         setDraggedLayoutId(null);
                         setDropTargetLayout(null);
                       }}
-                      title="拖动排序"
+                      title={t("sidebar.dragToReorder")}
                     ><GripVertical size={13} /></button>
                     <button
                       className="layout-main"
@@ -1550,7 +1622,7 @@ export function Sidebar({ projectDirectory }: { projectDirectory: FileSystemDire
                         const target = project.resources.find((r) => `@${r.attrs.name}` === layout.attrs.ref);
                         if (target) navigateTo({ kind: "resource", resourceId: target.id });
                       }}
-                      title="单击选中布局；双击跳转到对应资源"
+                      title={t("sidebar.layoutSelectHint")}
                     >
                       <span className="layout-index">{String(actualIndex).padStart(2, "0")}</span>
                       <span><strong>{layout.attrs.ref}</strong><small>x {layout.attrs.x} · y {layout.attrs.y}</small></span>
@@ -1561,7 +1633,7 @@ export function Sidebar({ projectDirectory }: { projectDirectory: FileSystemDire
                         e.stopPropagation();
                         duplicateLayout(theme.id, layout.id);
                       }}
-                      title="复制布局"
+                      title={t("sidebar.copyLayout")}
                     >
                       <Copy size={13} />
                     </button>
@@ -1572,7 +1644,7 @@ export function Sidebar({ projectDirectory }: { projectDirectory: FileSystemDire
             {theme?.layouts.length === 0 ? (
               <div className="empty-state-card">
                 <Layers3 size={28} className="empty-state-icon" />
-                <div className="empty-state-title">暂无布局</div>
+                <div className="empty-state-title">{t("sidebar.noLayouts")}</div>
               </div>
             ) : null}
           </div>
@@ -1582,8 +1654,8 @@ export function Sidebar({ projectDirectory }: { projectDirectory: FileSystemDire
       {tab === "resources" ? (
         <div className="sidebar-content resource-pane">
           <div className="resource-toolbar">
-            <div className="search-box"><Search size={15} /><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="搜索名称或类型" /></div>
-            <button className="add-resource-button" onClick={() => setDialogOpen(true)}><Plus size={16} />添加资源</button>
+            <div className="search-box"><Search size={15} /><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder={t("sidebar.searchResource")} /></div>
+            <button className="add-resource-button" onClick={() => setDialogOpen(true)}><Plus size={16} />{t("sidebar.addResource")}</button>
           </div>
           <div className="resource-list">
             {groupedResources.map((group) => {
@@ -1599,10 +1671,10 @@ export function Sidebar({ projectDirectory }: { projectDirectory: FileSystemDire
                         else next.add(group.name);
                         return next;
                       })}
-                      title={collapsed ? "展开分组" : "折叠分组"}
+                      title={collapsed ? t("sidebar.expandGroup") : t("sidebar.collapseGroup")}
                     >
                       {collapsed ? <ChevronRight size={13} /> : <ChevronDown size={13} />}
-                      <span>{group.name}</span>
+                      <span>{t(resourceGroupLabelKey(group.name))}</span>
                       <small>{group.count}</small>
                     </button>
                   </div>
@@ -1644,8 +1716,8 @@ export function Sidebar({ projectDirectory }: { projectDirectory: FileSystemDire
             {filteredResources.length === 0 ? (
               <div className="empty-state-card">
                 <FolderTree size={28} className="empty-state-icon" />
-                <div className="empty-state-title">未找到匹配资源</div>
-                <div className="empty-state-desc">请尝试调整搜索关键词或在上方新建资源</div>
+                <div className="empty-state-title">{t("sidebar.noResources")}</div>
+                <div className="empty-state-desc">{t("sidebar.noResourcesHint")}</div>
               </div>
             ) : null}
           </div>
@@ -1696,8 +1768,8 @@ export function Sidebar({ projectDirectory }: { projectDirectory: FileSystemDire
             {Object.keys(project.assets).length === 0 && (project.assetFolders ?? []).length === 0 ? (
               <div className="empty-state-card">
                 <FolderTree size={28} className="empty-state-icon" />
-                <div className="empty-state-title">resources 目录为空</div>
-                <div className="empty-state-desc">点击“导入资产”将切图文件放入表盘资源库</div>
+                <div className="empty-state-title">{t("sidebar.resourcesEmpty")}</div>
+                <div className="empty-state-desc">{t("sidebar.resourcesEmptyHint")}</div>
               </div>
             ) : null}
           </div>

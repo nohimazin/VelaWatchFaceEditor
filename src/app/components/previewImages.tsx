@@ -9,6 +9,7 @@ import {
 } from "../core/model";
 import { ResourceRenderer } from "./ResourceRenderer";
 import { layoutAnchorTransform } from "./CanvasStage";
+import { t } from "../i18n";
 
 export interface ThemePreviewImage {
   themeId: string;
@@ -36,7 +37,7 @@ async function imageToDataUrl(image: HTMLImageElement): Promise<string> {
   canvas.width = image.naturalWidth || image.width;
   canvas.height = image.naturalHeight || image.height;
   const context = canvas.getContext("2d");
-  if (!context) throw new Error("无法创建 2D 上下文");
+  if (!context) throw new Error(t("error.canvasContext"));
   context.drawImage(image, 0, 0);
   return canvas.toDataURL("image/png");
 }
@@ -48,10 +49,10 @@ function blobToDataUrl(blob: Blob): Promise<string> {
       if (typeof reader.result === "string") {
         resolve(reader.result);
       } else {
-        reject(new Error("读取 Blob 失败"));
+        reject(new Error(t("error.blobRead")));
       }
     };
-    reader.onerror = () => reject(reader.error || new Error("读取 Blob 失败"));
+    reader.onerror = () => reject(reader.error || new Error(t("error.blobRead")));
     reader.readAsDataURL(blob);
   });
 }
@@ -132,18 +133,18 @@ async function nodeToPng(
   const image = new Image();
   await new Promise<void>((resolve, reject) => {
     image.onload = () => resolve();
-    image.onerror = () => reject(new Error("预览图渲染失败"));
+    image.onerror = () => reject(new Error(t("error.previewRender")));
     image.src = dataUrl;
   });
   const canvas = document.createElement("canvas");
   canvas.width = width;
   canvas.height = height;
   const context = canvas.getContext("2d");
-  if (!context) throw new Error("无法创建 2D 上下文");
+  if (!context) throw new Error(t("error.canvasContext"));
   clipRoundedRect(context, width, height, cornerRadius);
   context.drawImage(image, 0, 0, width, height);
   return new Promise<Blob>((resolve, reject) => {
-    canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error("PNG 导出失败"))), "image/png");
+    canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error(t("error.pngExport")))), "image/png");
   });
 }
 

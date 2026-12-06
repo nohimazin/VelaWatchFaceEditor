@@ -1,4 +1,5 @@
 import { invokeTauri, isTauriApp } from "./nativeFileSystem";
+import { t } from "../i18n";
 
 export interface AdbDevice {
   id: string;
@@ -34,7 +35,7 @@ export async function checkAdbEnvironment(): Promise<AdbEnvironmentStatus> {
   if (!isTauriApp()) {
     return {
       available: false,
-      error: "当前处于浏览器环境，ADB 部署仅在桌面客户端（Tauri）中可用。",
+      error: t("error.adbBrowser"),
     };
   }
 
@@ -75,8 +76,8 @@ export async function deployWatchfaceToDevice(options: AdbDeployOptions): Promis
   if (!isTauriApp()) {
     return {
       success: false,
-      logs: ["部署失败：非桌面客户端环境"],
-      error: "当前处于浏览器环境，ADB 部署仅在桌面客户端（Tauri）中可用。",
+      logs: [t("error.adbNonDesktop")],
+      error: t("error.adbBrowser"),
     };
   }
 
@@ -96,7 +97,7 @@ export async function deployWatchfaceToDevice(options: AdbDeployOptions): Promis
     const errMsg = err instanceof Error ? err.message : String(err);
     return {
       success: false,
-      logs: [`执行异常: ${errMsg}`],
+      logs: [`❌ ${errMsg}`],
       error: errMsg,
     };
   }

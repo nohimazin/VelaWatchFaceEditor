@@ -1,14 +1,20 @@
 import { Plus, X } from "lucide-react";
 import { RESOURCE_DEFINITIONS } from "../editor/manifestEditorSchema";
+import type { ResourceGroupId } from "../editor/manifestEditorSchema";
 import { useEditorStore } from "../store/editorStore";
 import { isDeviceResourceEditable } from "../editor/deviceEditorCapabilities";
+import { resourceGroupLabelKey, resourceTypeLabelKey } from "../editor/displayLabels";
+import { translateOr, useTranslation } from "../i18n";
 
 interface AddResourceDialogProps {
   open: boolean;
   onClose: () => void;
 }
 
+const RESOURCE_GROUPS: ResourceGroupId[] = ["base", "data", "composite"];
+
 export function AddResourceDialog({ open, onClose }: AddResourceDialogProps) {
+  const { t } = useTranslation();
   const addResource = useEditorStore((state) => state.addResource);
   const device = useEditorStore((state) => state.project.device);
   if (!open) return null;
@@ -17,13 +23,13 @@ export function AddResourceDialog({ open, onClose }: AddResourceDialogProps) {
     <div className="modal-backdrop" role="presentation" onPointerDown={onClose}>
       <section className="modal resource-dialog" role="dialog" aria-modal="true" onPointerDown={(event) => event.stopPropagation()}>
         <header className="modal-header">
-          <h2>添加资源</h2>
-          <button className="icon-button" onClick={onClose} aria-label="关闭"><X size={18} /></button>
+          <h2>{t("sidebar.addResource")}</h2>
+          <button className="icon-button" onClick={onClose} aria-label={t("common.close")}><X size={18} /></button>
         </header>
         <div className="resource-dialog-body">
-          {(["基础", "数据", "组合"] as const).map((group) => (
+          {RESOURCE_GROUPS.map((group) => (
             <div className="resource-group" key={group}>
-              <h3>{group}</h3>
+              <h3>{t(resourceGroupLabelKey(group))}</h3>
               <div className="resource-type-grid">
                 {RESOURCE_DEFINITIONS.filter((definition) => definition.group === group && isDeviceResourceEditable(device, definition.type)).map((definition) => (
                   <button
@@ -35,9 +41,9 @@ export function AddResourceDialog({ open, onClose }: AddResourceDialogProps) {
                     }}
                   >
                     <span className="resource-type-icon"><Plus size={15} /></span>
-                    <strong>{definition.label}</strong>
+                    <strong>{translateOr(resourceTypeLabelKey(definition.type), definition.label)}</strong>
                     <code>{definition.type}</code>
-                    <small>{definition.description}</small>
+                    <small>{translateOr(definition.descriptionKey, definition.description)}</small>
                   </button>
                 ))}
               </div>

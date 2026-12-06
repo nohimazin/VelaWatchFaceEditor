@@ -24,7 +24,7 @@ export function ProjectDirectoryGate({
   onOpenRecent,
   onRemoveRecent,
 }: ProjectDirectoryGateProps) {
-  const { translateOr } = useTranslation();
+  const { t, translateOr } = useTranslation();
   const isLoading = Boolean(loading);
   const displayedProjects = recentProjects.slice(0, MAX_DISPLAYED_RECENT_PROJECTS);
 
@@ -41,17 +41,17 @@ export function ProjectDirectoryGate({
         </div>
         <span className="eyebrow">VELA WATCH FACE EDITOR</span>
         <h1 id="directory-gate-title">
-          {restoring ? "正在读取最近项目" : "Vela 表盘编辑器"}
+          {restoring ? t("file.loadingRecent") : t("app.title")}
           {!restoring ? (
             <span className="directory-gate-version-badge">v{PROJECT_EDITOR_VERSION}</span>
           ) : null}
         </h1>
-        {restoring ? <p>正在读取最近使用过的项目目录。</p> : null}
+        {restoring ? <p>{t("file.loadingRecentHint")}</p> : null}
 
         <div className="directory-gate-actions">
           {restoring ? (
             <button className="primary-button directory-gate-button is-wide" disabled>
-              <Loader2 size={18} className="directory-progress-spinner" />正在读取
+              <Loader2 size={18} className="directory-progress-spinner" />{t("common.loading")}
             </button>
           ) : (
             <button
@@ -59,7 +59,7 @@ export function ProjectDirectoryGate({
               onClick={onOpenDirectory}
               disabled={isLoading}
             >
-              <FolderOpen size={18} />打开项目
+              <FolderOpen size={18} />{t("menu.openProject")}
             </button>
           )}
         </div>
@@ -91,7 +91,7 @@ export function ProjectDirectoryGate({
 
         {!restoring ? (
           <section className="recent-projects" aria-labelledby="recent-projects-title">
-            <h2 id="recent-projects-title">最近的项目</h2>
+            <h2 id="recent-projects-title">{t("file.recentProjects")}</h2>
             {displayedProjects.length ? (
               <div className="recent-project-list">
                 {displayedProjects.map((project, index) => (
@@ -101,7 +101,7 @@ export function ProjectDirectoryGate({
                       className="recent-project-main-btn"
                       onClick={() => onOpenRecent(project)}
                       disabled={isLoading}
-                      title={`打开项目: ${project.projectName}&#10;路径: ${project.projectPath}`}
+                      title={t("file.openProjectTooltip", { name: project.projectName, path: project.projectPath })}
                     >
                       <strong>{project.projectName}</strong>
                       <span>{project.projectPath}</span>
@@ -115,8 +115,8 @@ export function ProjectDirectoryGate({
                           onRemoveRecent(project);
                         }}
                         disabled={isLoading}
-                        title="从最近列表中移除"
-                        aria-label={`从最近列表中移除 ${project.projectName}`}
+                        title={t("file.removeRecent")}
+                        aria-label={t("file.removeRecentTooltip", { name: project.projectName })}
                       >
                         <Trash2 size={13} />
                       </button>
@@ -125,7 +125,7 @@ export function ProjectDirectoryGate({
                 ))}
               </div>
             ) : (
-              <div className="recent-projects-empty">暂无最近项目</div>
+              <div className="recent-projects-empty">{t("file.noRecentProjects")}</div>
             )}
           </section>
         ) : null}

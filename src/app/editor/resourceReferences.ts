@@ -1,12 +1,13 @@
 import { refName, type WatchfaceProject, type WatchfaceResource } from "../core/model";
+import type { TranslationKey } from "../i18n";
 import { LAYOUT_FIELDS, RESOURCE_DEFINITION_MAP, THEME_FIELDS, WATCHFACE_FIELDS, type FieldDefinition } from "./manifestEditorSchema";
 
 export type ResourceReference =
-  | { kind: "watchface"; fieldLabel: string }
-  | { kind: "theme"; themeId: string; themeName: string; fieldLabel: string }
+  | { kind: "watchface"; fieldLabel: string; fieldLabelKey?: TranslationKey }
+  | { kind: "theme"; themeId: string; themeName: string; fieldLabel: string; fieldLabelKey?: TranslationKey }
   | { kind: "layout"; themeId: string; themeName: string; layoutId: string }
-  | { kind: "resource"; resourceId: string; resourceName: string; resourceType: string; fieldLabel: string }
-  | { kind: "child"; resourceId: string; resourceName: string; resourceType: string; childIndex: number; fieldLabel: string };
+  | { kind: "resource"; resourceId: string; resourceName: string; resourceType: string; resourceTypeKey?: TranslationKey; fieldLabel: string; fieldLabelKey?: TranslationKey }
+  | { kind: "child"; resourceId: string; resourceName: string; resourceType: string; resourceTypeKey?: TranslationKey; childIndex: number; fieldLabel: string; fieldLabelKey?: TranslationKey };
 
 const projectReferencesCache = new WeakMap<WatchfaceProject, Map<string, ResourceReference[]>>();
 
@@ -40,15 +41,16 @@ export function getProjectReferencesIndex(project: WatchfaceProject): Map<string
     }
   };
 
-  collectFieldRefs(WATCHFACE_FIELDS, project.watchface, (field) => ({ kind: "watchface", fieldLabel: field.label }));
+  collectFieldRefs(WATCHFACE_FIELDS, project.watchface, (field) => ({ kind: "watchface", fieldLabel: field.label, fieldLabelKey: field.labelKey }));
 
   for (const theme of project.themes) {
-    const themeName = theme.attrs.name || "未命名主题";
+    const themeName = theme.attrs.name || "";
     collectFieldRefs(THEME_FIELDS, theme.attrs, (field) => ({
       kind: "theme",
       themeId: theme.id,
       themeName,
       fieldLabel: field.label,
+      fieldLabelKey: field.labelKey,
     }));
     for (const layout of theme.layouts) {
       collectFieldRefs(LAYOUT_FIELDS, layout.attrs, () => ({
@@ -61,14 +63,16 @@ export function getProjectReferencesIndex(project: WatchfaceProject): Map<string
   }
 
   for (const resource of project.resources) {
-    const resourceLabel = resource.attrs.name || "未命名资源";
+    const resourceLabel = resource.attrs.name || "";
     const definition = RESOURCE_DEFINITION_MAP[resource.type];
     collectFieldRefs(definition.fields, resource.attrs, (field) => ({
       kind: "resource",
       resourceId: resource.id,
       resourceName: resourceLabel,
       resourceType: definition.label,
+      resourceTypeKey: definition.labelKey,
       fieldLabel: field.label,
+      fieldLabelKey: field.labelKey,
     }));
     if (definition.child) {
       resource.children.forEach((child, childIndex) => {
@@ -77,8 +81,10 @@ export function getProjectReferencesIndex(project: WatchfaceProject): Map<string
           resourceId: resource.id,
           resourceName: resourceLabel,
           resourceType: definition.label,
+          resourceTypeKey: definition.labelKey,
           childIndex,
           fieldLabel: field.label,
+          fieldLabelKey: field.labelKey,
         }));
       });
     }

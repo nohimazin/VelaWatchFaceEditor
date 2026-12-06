@@ -8,7 +8,7 @@ interface BoundaryDialogProps {
 }
 
 export function BoundaryDialog({ result, onClose }: BoundaryDialogProps) {
-  const { translateOr } = useTranslation();
+  const { t, translateOr } = useTranslation();
   if (!result) return null;
 
   return (
@@ -17,15 +17,13 @@ export function BoundaryDialog({ result, onClose }: BoundaryDialogProps) {
         <header className="modal-header">
           <div className="modal-header-title-wrap">
             <ShieldCheck size={20} className="boundary-header-icon" />
-            <h2>项目未载入</h2>
+            <h2>{t("dialog.boundaryTitle")}</h2>
           </div>
-          <button className="icon-button" onClick={onClose} aria-label="关闭提示">
+          <button className="icon-button" onClick={onClose} aria-label={t("dialog.boundaryClose")}>
             <X size={18} />
           </button>
         </header>
-        <p>
-          manifest.xml 结构损坏或缺少必要根节点，无法安全载入。未知扩展本身不会触发此对话框，而会无损保留并在编译前明确阻断。
-        </p>
+        <p>{t("dialog.boundaryBody")}</p>
         <div className="boundary-errors">
           {result.diagnostics.map((entry) => (
             <div key={entry.id}>
@@ -36,7 +34,7 @@ export function BoundaryDialog({ result, onClose }: BoundaryDialogProps) {
         </div>
         <footer>
           <button className="primary-button" onClick={onClose}>
-            知道了
+            {t("dialog.gotIt")}
           </button>
         </footer>
       </section>

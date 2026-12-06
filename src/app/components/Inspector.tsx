@@ -30,9 +30,10 @@ import {
   type ResourceDefinition,
 } from "../editor/manifestEditorSchema";
 import { getDataSourceValidationError } from "../core/validation";
-import { translateDataSourceUnknown, translateOr } from "../i18n";
+import { translateDataSourceUnknown, translateOr, useTranslation } from "../i18n";
 import { measureResource } from "../core/measure";
 import { isDeviceAttributeEditable, isDeviceResourceEditable } from "../editor/deviceEditorCapabilities";
+import { resourceTypeLabelKey } from "../editor/displayLabels";
 import { useEditorStore } from "../store/editorStore";
 import { AssetPathSelect, ComboboxInput, FieldInput, MouseTooltip, ResourceReferenceSelect } from "./FieldInput";
 import { ResourceRenderer } from "./ResourceRenderer";
@@ -111,6 +112,7 @@ function ThemeRecolorControl({
   project: WatchfaceProject;
   onUpdateTheme: (key: string, value: string) => void;
 }) {
+  const { t } = useTranslation();
   const previewColor = useEditorStore((state) => state.previewColor);
   const setPreviewColor = useEditorStore((state) => state.setPreviewColor);
 
@@ -130,8 +132,8 @@ function ThemeRecolorControl({
 
   const [mousePos, setMousePos] = useState<{ x: number; y: number } | null>(null);
   const helpText = hasGlobalTable
-    ? "开启后该主题支持动态换色，自动继承表盘全局动态颜色表"
-    : "需先在表盘属性中配置「动态颜色表」后方可在此开启换色";
+    ? t("inspector.dynamicRecolorHint")
+    : t("inspector.dynamicRecolorTableRequired");
 
   const handleToggle = () => {
     if (isEnabled) {
@@ -153,7 +155,7 @@ function ThemeRecolorControl({
         onMouseLeave={() => setMousePos(null)}
       >
         <label className="field-row-label">
-          <span className="field-label-text">动态换色</span>
+          <span className="field-label-text">{t("inspector.dynamicRecolor")}</span>
         </label>
         <div className="field-row-control field-row-switch">
           <button
@@ -167,7 +169,7 @@ function ThemeRecolorControl({
             <span />
           </button>
           {!hasGlobalTable && !isEnabled ? (
-            <small className="field-error-inline">需先在表盘配置动态颜色表</small>
+            <small className="field-error-inline">{t("inspector.recolorTableRequired")}</small>
           ) : null}
         </div>
         {mousePos ? <MouseTooltip text={helpText} x={mousePos.x} y={mousePos.y} /> : null}
@@ -175,14 +177,14 @@ function ThemeRecolorControl({
 
       {isEnabled && parsedColors.length > 0 ? (
         <div className="theme-recolor-swatches-box">
-          <div className="recolor-swatches-strip" role="group" aria-label="主题配色预览">
+          <div className="recolor-swatches-strip" role="group" aria-label={t("inspector.themeColorPreview")}>
             {parsedColors.map((color) => (
               <button
                 key={color}
                 type="button"
                 className={`recolor-swatch-chip${color.toLowerCase() === previewColor.toLowerCase() ? " is-active" : ""}`}
                 style={{ backgroundColor: color }}
-                title={`点击设为当前画布预览色: ${color}`}
+                title={t("inspector.setPreviewColor", { color })}
                 onClick={() => setPreviewColor(color)}
               >
                 <span className="recolor-swatch-chip-hex">{color}</span>
@@ -190,7 +192,7 @@ function ThemeRecolorControl({
             ))}
           </div>
           <div className="theme-recolor-hint">
-            已继承表盘全局配色（共 {parsedColors.length} 色）。如需增删修改，请至「表盘属性」面板调整。
+            {t("inspector.inheritedColorsHint", { count: parsedColors.length })}
           </div>
         </div>
       ) : null}
@@ -267,12 +269,15 @@ export function InspectorHeader({
   name,
   disabled = false,
   onChange,
-  namePlaceholder = "未命名",
-  editTitle = "编辑名称",
+  namePlaceholder,
+  editTitle,
   dimensions,
   dimensionsUnit,
   className = "",
 }: InspectorHeaderProps) {
+  const { t } = useTranslation();
+  const resolvedNamePlaceholder = namePlaceholder ?? t("common.unnamed");
+  const resolvedEditTitle = editTitle ?? t("common.editName");
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(name);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -317,10 +322,10 @@ export function InspectorHeader({
               }}
             />
           ) : (
-            <h2 title={name || namePlaceholder}>{name || namePlaceholder}</h2>
+            <h2 title={name || resolvedNamePlaceholder}>{name || resolvedNamePlaceholder}</h2>
           )}
           {disabled || editing || !onChange ? null : (
-            <button className="resource-name-edit-button" type="button" onClick={() => setEditing(true)} title={editTitle}>
+            <button className="resource-name-edit-button" type="button" onClick={() => setEditing(true)} title={resolvedEditTitle}>
               <Pencil size={13} />
             </button>
           )}
@@ -329,7 +334,7 @@ export function InspectorHeader({
           <div className="resource-badges-row">
             <span
               className="resource-dimension-badge"
-              title={dimensionsUnit === "" ? `大小：${dimensions}` : `尺寸：${dimensions} ${dimensionsUnit ?? "像素"}`}
+              title={dimensionsUnit === "" ? t("inspector.sizeWithValue", { value: dimensions }) : t("inspector.dimensionsWithUnit", { value: dimensions, unit: dimensionsUnit ?? t("common.unitPixel") })}
             >
               {dimensions}{dimensionsUnit === undefined ? " px" : dimensionsUnit ? ` ${dimensionsUnit}` : ""}
             </span>
@@ -398,6 +403,7 @@ function ResourcePreview({
   resource: WatchfaceResource;
   onDimensionsChange?: (dimensions: string | null) => void;
 }) {
+  const { t } = useTranslation();
   const project = useEditorStore((state) => state.project);
   const previewColor = useEditorStore((state) => state.previewColor);
   const previewTemperatureUnit = useEditorStore((state) => state.previewTemperatureUnit);
@@ -481,7 +487,7 @@ function ResourcePreview({
   }, [frameCount, imageArray?.id, interval, resource.id]);
 
   return (
-    <div className="resource-preview" title={dimensions ? `资源预览 · ${dimensions} px` : "资源预览"}>
+    <div className="resource-preview" title={dimensions ? t("inspector.resourcePreviewOf", { size: dimensions }) : t("inspector.resourcePreview")}>
       <FittedResourcePreview
         key={resource.id}
         estimatedWidth={targetWidth}
@@ -515,6 +521,7 @@ function ResourceInspectorHeader({
   namePrefix?: string;
   fallbackRef?: string;
 }) {
+  const { t } = useTranslation();
   const [dimensions, setDimensions] = useState<string | null>(null);
 
   const rawName = resource?.attrs.name || fallbackRef || "";
@@ -528,8 +535,8 @@ function ResourceInspectorHeader({
   const preview = resource ? (
     <ResourcePreview resource={resource} onDimensionsChange={setDimensions} />
   ) : (
-    <div className="resource-preview" title="未关联到资源">
-      <div className="resource-placeholder">无资源</div>
+    <div className="resource-preview" title={t("inspector.notLinked")}>
+      <div className="resource-placeholder">{t("inspector.noResource")}</div>
     </div>
   );
 
@@ -560,6 +567,7 @@ function Fields({
   resourceType?: WatchfaceResource["type"];
   resource?: WatchfaceResource;
 }) {
+  const { t } = useTranslation();
   const project = useEditorStore((state) => state.project);
   const visibleFields = fields.filter((field) => !field.hidden && (isFieldVisible(field, attrs) || Boolean(attrs[field.key])));
   const isWidget = target === "Widget" || resourceType === "Widget";
@@ -572,11 +580,11 @@ function Fields({
         let displayField = field;
         if (isWidget) {
           if (field.key === "justify_content") {
-            displayField = { ...field, label: isColumn ? "主轴对齐（纵轴）" : "主轴对齐（横轴）" };
+            displayField = { ...field, label: isColumn ? t("inspector.mainAxisVertical") : t("inspector.mainAxisHorizontal") };
           } else if (field.key === "align_items") {
-            displayField = { ...field, label: isColumn ? "交叉轴对齐（横轴）" : "交叉轴对齐（纵轴）" };
+            displayField = { ...field, label: isColumn ? t("inspector.crossAxisHorizontal") : t("inspector.crossAxisVertical") };
           } else if (field.key === "align_content") {
-            displayField = { ...field, label: isColumn ? "多行对齐（横轴）" : "多行对齐（纵轴）" };
+            displayField = { ...field, label: isColumn ? t("inspector.multiLineHorizontal") : t("inspector.multiLineVertical") };
           }
         }
         const computableValue = isWidget && measuredSize && (measuredSize.width > 0 || measuredSize.height > 0)
@@ -609,6 +617,7 @@ function ChildEditor({
   resource: WatchfaceResource;
   childDefinition: ChildDefinition;
 }) {
+  const { t } = useTranslation();
   const project = useEditorStore((state) => state.project);
   const navigateTo = useEditorStore((state) => state.navigateTo);
   const addChild = useEditorStore((state) => state.addChild);
@@ -706,11 +715,11 @@ function ChildEditor({
   }, [draggedChildId, dropTarget, reorderChild, resource.children, resource.id]);
 
   const sectionTitle = (() => {
-    if (resource.type === "ImageArray") return "图片帧序列";
-    if (resource.type === "Translation") return "多语言条目";
-    if (resource.type === "Widget") return "子组件列表";
-    if (childTag === "Item") return "子项列表";
-    return `${childTag} 列表`;
+    if (resource.type === "ImageArray") return t("inspector.childListImageFrames");
+    if (resource.type === "Translation") return t("inspector.childListTranslation");
+    if (resource.type === "Widget") return t("inspector.childComponents");
+    if (childTag === "Item") return t("inspector.childItems");
+    return t("inspector.childListOf", { tag: childTag });
   })();
 
   return (
@@ -727,7 +736,7 @@ function ChildEditor({
               className="child-seg-btn"
               disabled={!isDeviceResourceEditable(project.device, resource.type)}
               onClick={() => addChildren(1)}
-              title="添加 1 个子项"
+              title={t("inspector.addChild")}
             >
               +1
             </button>
@@ -736,7 +745,7 @@ function ChildEditor({
               className="child-seg-btn child-seg-bulk"
               disabled={!isDeviceResourceEditable(project.device, resource.type)}
               onClick={() => addChildren(10)}
-              title="批量添加 10 个子项"
+              title={t("inspector.addChild10")}
             >
               +10
             </button>
@@ -747,7 +756,7 @@ function ChildEditor({
       {resource.children.length === 0 ? (
         <div className="child-empty-state">
           <Layers size={22} className="child-empty-icon" />
-          <span className="child-empty-text">暂无{sectionTitle}</span>
+          <span className="child-empty-text">{t("inspector.emptySection", { title: sectionTitle })}</span>
           <div className="child-empty-actions">
             <button
               type="button"
@@ -756,7 +765,7 @@ function ChildEditor({
               onClick={() => addChildren(1)}
             >
               <Plus size={13} />
-              <span>添加首个子项</span>
+              <span>{t("inspector.addFirstChild")}</span>
             </button>
             <button
               type="button"
@@ -764,7 +773,7 @@ function ChildEditor({
               disabled={!isDeviceResourceEditable(project.device, resource.type)}
               onClick={() => addChildren(10)}
             >
-              批量添加 10 项
+              {t("inspector.batchAdd10")}
             </button>
           </div>
         </div>
@@ -813,19 +822,19 @@ function ChildEditor({
               className="child-footer-add-btn"
               disabled={!isDeviceResourceEditable(project.device, resource.type)}
               onClick={() => addChildren(1)}
-              title="在末尾添加 1 个子项"
+              title={t("inspector.appendChild")}
             >
               <Plus size={13} />
-              <span>添加子项</span>
+              <span>{t("inspector.addChild")}</span>
             </button>
             <button
               type="button"
               className="child-footer-bulk-btn"
               disabled={!isDeviceResourceEditable(project.device, resource.type)}
               onClick={() => addChildren(10)}
-              title="在末尾批量添加 10 个子项"
+              title={t("inspector.batchAdd10AtEnd")}
             >
-              +10 项
+              {t("inspector.add10Items")}
             </button>
           </div>
         </>
@@ -878,6 +887,7 @@ const ChildItemCard = memo(function ChildItemCard({
   onDrop,
   onNavigateToResource,
 }: ChildItemCardProps) {
+  const { t } = useTranslation();
   const navigateTo = useEditorStore((state) => state.navigateTo);
   const rowClassName = [
     "child-card-row",
@@ -938,7 +948,7 @@ const ChildItemCard = memo(function ChildItemCard({
               type="button"
               className="child-jump-btn"
               onClick={() => navigateTo({ kind: "asset", path: normalizedPath })}
-              title={`跳转到文件 resources/${normalizedPath}`}
+              title={t("inspector.jumpToFile", { path: normalizedPath })}
             >
               <ArrowUpRight size={14} />
             </button>
@@ -953,7 +963,7 @@ const ChildItemCard = memo(function ChildItemCard({
       );
     }
     if (field.kind === "select") {
-      return <select value={value} disabled={disabled} onChange={(event) => set(event.target.value)}><option value="">未设置</option>{value && !field.options?.includes(value) ? <option value={value}>{value}（非预设值）</option> : null}{field.options?.map((entry: string) => <option value={entry} key={entry}>{entry}</option>)}</select>;
+      return <select value={value} disabled={disabled} onChange={(event) => set(event.target.value)}><option value="">{t("common.notSet")}</option>{value && !field.options?.includes(value) ? <option value={value}>{t("inspector.customValue", { value })}</option> : null}{field.options?.map((entry: string) => <option value={entry} key={entry}>{entry}</option>)}</select>;
     }
     if (field.kind === "dataSource") {
       const options = Object.entries(getDeviceProfile(project.device).dataSources.codes).map(([name, code]) => ({ value: name, label: translateDataSourceUnknown(name), detail: `${name} · ${code}` }));
@@ -964,7 +974,7 @@ const ChildItemCard = memo(function ChildItemCard({
             value={value}
             options={options}
             disabled={disabled}
-            placeholder={field.required ? "必填" : "输入或选择数据源"}
+            placeholder={field.required ? t("common.required") : t("inspector.dataSourceInput")}
             onChange={set}
           />
           {error ? <small className="field-error-inline">{error.message}</small> : null}
@@ -987,7 +997,7 @@ const ChildItemCard = memo(function ChildItemCard({
           draggable
           onDragStart={(event) => onDragStart(event, child.id, index, previewLabel)}
           onDragEnd={onDragEnd}
-          title="拖动排序"
+          title={t("inspector.dragToSort")}
         >
           <GripVertical size={13} />
         </button>
@@ -1008,7 +1018,7 @@ const ChildItemCard = memo(function ChildItemCard({
                 type="button"
                 className="child-jump-btn"
                 onClick={() => onNavigateToResource(targetResource.id)}
-                title={`跳转到引用的资源 @${targetResource.attrs.name}（${RESOURCE_DEFINITION_MAP[targetResource.type]?.label || targetResource.type}）`}
+                title={t("inspector.jumpToResource", { name: targetResource.attrs.name, type: translateOr(resourceTypeLabelKey(targetResource.type), RESOURCE_DEFINITION_MAP[targetResource.type]?.label || targetResource.type) })}
               >
                 <ArrowUpRight size={14} />
               </button>
@@ -1017,7 +1027,7 @@ const ChildItemCard = memo(function ChildItemCard({
                 type="button"
                 className="child-jump-btn"
                 onClick={() => navigateTo({ kind: "asset", path: targetAssetPath })}
-                title={`跳转到文件 resources/${targetAssetPath}`}
+                title={t("inspector.jumpToFile", { path: targetAssetPath })}
               >
                 <ArrowUpRight size={14} />
               </button>
@@ -1037,7 +1047,7 @@ const ChildItemCard = memo(function ChildItemCard({
                   type="button"
                   className="child-jump-btn"
                   onClick={() => onNavigateToResource(targetResource.id)}
-                  title={`跳转到引用的资源 @${targetResource.attrs.name}（${RESOURCE_DEFINITION_MAP[targetResource.type]?.label || targetResource.type}）`}
+                  title={t("inspector.jumpToResource", { name: targetResource.attrs.name, type: translateOr(resourceTypeLabelKey(targetResource.type), RESOURCE_DEFINITION_MAP[targetResource.type]?.label || targetResource.type) })}
                 >
                   <ArrowUpRight size={14} />
                 </button>
@@ -1071,7 +1081,7 @@ const ChildItemCard = memo(function ChildItemCard({
       <button
         className="child-delete-btn"
         onClick={() => onRemoveChild(child.id)}
-        title="删除子项"
+        title={t("inspector.deleteChild")}
       >
         <X size={14} />
       </button>
@@ -1080,6 +1090,7 @@ const ChildItemCard = memo(function ChildItemCard({
 });
 
 function ResourceReferences({ resource }: { resource: WatchfaceResource }) {
+  const { t } = useTranslation();
   const project = useEditorStore((state) => state.project);
   const navigateTo = useEditorStore((state) => state.navigateTo);
   const references = useMemo(
@@ -1090,12 +1101,13 @@ function ResourceReferences({ resource }: { resource: WatchfaceResource }) {
   if (references.length === 0) return null;
 
   const labelFor = (reference: ResourceReference) => {
+    const type = "resourceType" in reference ? translateOr(reference.resourceTypeKey, reference.resourceType) : "";
     switch (reference.kind) {
-      case "watchface": return `表盘属性 · ${reference.fieldLabel}`;
-      case "theme": return `主题「${reference.themeName}」· ${reference.fieldLabel}`;
-      case "layout": return `主题「${reference.themeName}」· 布局元素`;
-      case "resource": return `${reference.resourceType}「${reference.resourceName}」· ${reference.fieldLabel}`;
-      case "child": return `${reference.resourceType}「${reference.resourceName}」· 子项 ${reference.childIndex + 1} · ${reference.fieldLabel}`;
+      case "watchface": return t("inspector.referenceWatchface", { field: translateOr(reference.fieldLabelKey, reference.fieldLabel) });
+      case "theme": return t("inspector.referenceTheme", { name: reference.themeName || t("canvas.unnamedTheme"), field: translateOr(reference.fieldLabelKey, reference.fieldLabel) });
+      case "layout": return t("inspector.referenceLayout", { name: reference.themeName || t("canvas.unnamedTheme") });
+      case "resource": return t("inspector.referenceResource", { type, name: reference.resourceName || t("resource.unnamed"), field: translateOr(reference.fieldLabelKey, reference.fieldLabel) });
+      case "child": return t("inspector.referenceChild", { type, name: reference.resourceName || t("resource.unnamed"), index: reference.childIndex + 1, field: translateOr(reference.fieldLabelKey, reference.fieldLabel) });
     }
   };
   const jumpTo = (reference: ResourceReference) => {
@@ -1115,12 +1127,12 @@ function ResourceReferences({ resource }: { resource: WatchfaceResource }) {
         onClick={() => setExpanded((current) => !current)}
       >
         <Layers size={15} />
-        <span>被 {references.length} 处引用</span>
+        <span>{t("inspector.referenceCount", { count: references.length })}</span>
         <ChevronDown size={15} />
       </button>
       {expanded ? <div className="resource-references-list">
         {references.map((reference, index) => (
-          <button type="button" key={`${reference.kind}-${index}`} onClick={() => jumpTo(reference)} title="跳转到引用位置">
+          <button type="button" key={`${reference.kind}-${index}`} onClick={() => jumpTo(reference)} title={t("inspector.jumpToReference")}>
             <span>{labelFor(reference)}</span>
             <ArrowUpRight size={14} />
           </button>
@@ -1131,6 +1143,7 @@ function ResourceReferences({ resource }: { resource: WatchfaceResource }) {
 }
 
 export function InspectorNavigation() {
+  const { t } = useTranslation();
   const selection = useEditorStore((state) => state.selection);
   const navigationBack = useEditorStore((state) => state.navigationBack);
   const navigationForward = useEditorStore((state) => state.navigationForward);
@@ -1138,27 +1151,27 @@ export function InspectorNavigation() {
   const navigateForward = useEditorStore((state) => state.navigateForward);
 
   let icon = <Sliders size={15} />;
-  let title = "属性面板";
+  let title = t("inspector.panel");
 
   if (selection.kind === "project") {
     icon = <FileText size={15} />;
-    title = "项目配置";
+    title = t("inspector.projectConfig");
   } else if (selection.kind === "theme") {
     icon = <Palette size={15} />;
-    title = "主题属性";
+    title = t("inspector.themeProperties");
   } else if (selection.kind === "layout") {
     icon = <Layers size={15} />;
-    title = "布局节点";
+    title = t("inspector.layoutNode");
   } else if (selection.kind === "resource") {
     icon = <Box size={15} />;
-    title = "资源详情";
+    title = t("inspector.resourceDetails");
   } else if (selection.kind === "asset") {
     icon = <FileText size={15} />;
-    title = "文件详情";
+    title = t("inspector.fileDetails");
   }
 
   return (
-    <nav className="inspector-navigation" aria-label="属性导航">
+    <nav className="inspector-navigation" aria-label={t("inspector.navigation")}>
       <div className="inspector-navigation-target">
         <span className="inspector-navigation-icon">{icon}</span>
         <span className="inspector-navigation-title">{title}</span>
@@ -1168,8 +1181,8 @@ export function InspectorNavigation() {
           type="button"
           disabled={navigationBack.length === 0}
           onClick={navigateBack}
-          title="后退（Alt + ←）"
-          aria-label="后退"
+          title={t("inspector.backTooltip")}
+          aria-label={t("common.back")}
         >
           <ArrowLeft size={14} />
         </button>
@@ -1177,8 +1190,8 @@ export function InspectorNavigation() {
           type="button"
           disabled={navigationForward.length === 0}
           onClick={navigateForward}
-          title="前进（Alt + →）"
-          aria-label="前进"
+          title={t("inspector.forwardTooltip")}
+          aria-label={t("common.forward")}
         >
           <ArrowRight size={14} />
         </button>
@@ -1192,6 +1205,7 @@ export interface InspectorProps {
 }
 
 export function Inspector({ projectDirectory }: InspectorProps = {}) {
+  const { t } = useTranslation();
   const project = useEditorStore((state) => state.project);
   const selection = useEditorStore((state) => state.selection);
   const navigationBack = useEditorStore((state) => state.navigationBack);
@@ -1238,10 +1252,10 @@ export function Inspector({ projectDirectory }: InspectorProps = {}) {
     const firstTheme = project.themes[0];
     const firstThemePreviewUrl = getThemePreviewUrl(project, firstTheme);
     const previewTitle = firstTheme?.attrs.name
-      ? `样式预览 · ${firstTheme.attrs.name}`
+      ? t("inspector.stylePreviewOf", { name: firstTheme.attrs.name })
       : firstTheme
-        ? "样式预览"
-        : "项目图标";
+        ? t("inspector.stylePreview")
+        : t("inspector.projectIcon");
 
     return (
       <aside className="inspector panel-surface">
@@ -1252,7 +1266,7 @@ export function Inspector({ projectDirectory }: InspectorProps = {}) {
               {firstThemePreviewUrl ? (
                 <img
                   src={firstThemePreviewUrl}
-                  alt={firstTheme?.attrs.name || "第一个样式预览图"}
+                  alt={firstTheme?.attrs.name || t("inspector.firstStylePreview")}
                   className="project-preview-img"
                 />
               ) : firstTheme && firstTheme.layouts.length > 0 ? (
@@ -1263,20 +1277,20 @@ export function Inspector({ projectDirectory }: InspectorProps = {}) {
             </div>
           }
           name={project.description.name || watchfaceDisplayName(project)}
-          namePlaceholder="未命名项目"
-          editTitle="编辑项目名称"
+          namePlaceholder={t("inspector.unnamedProject")}
+          editTitle={t("inspector.editProjectName")}
           dimensions={`${project.canvas.width} × ${project.canvas.height}`}
           onChange={(value) => updateDescription("name", value)}
         />
         <div className="inspector-body">
           <InspectorCard
-            title="项目属性"
+            title={t("inspector.projectProperties")}
             icon={<FileText size={15} className="card-icon" />}
           >
             <div className="fields property-table">
               <div className="field-row">
                 <label className="field-row-label" htmlFor="device-preset-select">
-                  <span className="field-label-text">目标设备</span>
+                  <span className="field-label-text">{t("inspector.targetDevice")}</span>
                 </label>
                 <div className="field-row-control">
                   <select id="device-preset-select" value={project.device} onChange={(event) => updateDevice(event.target.value as DeviceType)}>
@@ -1297,7 +1311,7 @@ export function Inspector({ projectDirectory }: InspectorProps = {}) {
           </InspectorCard>
 
           <InspectorCard
-            title="表盘属性"
+            title={t("inspector.watchfaceProperties")}
             icon={<Sliders size={15} className="card-icon" />}
           >
             <Fields fields={WATCHFACE_FIELDS} attrs={project.watchface} target="Watchface" onChange={updateWatchface} />
@@ -1312,10 +1326,10 @@ export function Inspector({ projectDirectory }: InspectorProps = {}) {
     if (!theme) return null;
     const themePreviewUrl = getThemePreviewUrl(project, theme);
     const themeTitle = theme.attrs.name
-      ? `主题预览 · ${theme.attrs.name}`
+      ? t("inspector.themePreviewOf", { name: theme.attrs.name })
       : theme.attrs.type === "AOD"
-        ? "息屏主题"
-        : "普通主题";
+        ? t("inspector.aodTheme")
+        : t("inspector.normalTheme");
 
     return (
       <aside className="inspector panel-surface">
@@ -1331,7 +1345,7 @@ export function Inspector({ projectDirectory }: InspectorProps = {}) {
               {themePreviewUrl ? (
                 <img
                   src={themePreviewUrl}
-                  alt={theme.attrs.name || "主题预览图"}
+                  alt={theme.attrs.name || t("inspector.themePreviewImage")}
                   className="project-preview-img"
                 />
               ) : theme.layouts.length > 0 ? (
@@ -1342,14 +1356,14 @@ export function Inspector({ projectDirectory }: InspectorProps = {}) {
             </div>
           }
           name={theme.attrs.name || ""}
-          namePlaceholder="未命名主题"
-          editTitle="编辑主题名称"
+          namePlaceholder={t("inspector.unnamedTheme")}
+          editTitle={t("inspector.editThemeName")}
           dimensions={`${project.canvas.width} × ${project.canvas.height}`}
           onChange={(value) => updateTheme(theme.id, "name", value)}
         />
         <div className="inspector-body">
           <InspectorCard
-            title="主题属性"
+            title={t("inspector.themeProperties")}
             icon={<Palette size={15} className="card-icon" />}
           >
             <Fields
@@ -1379,7 +1393,7 @@ export function Inspector({ projectDirectory }: InspectorProps = {}) {
                   titleKey: "canvas.deleteThemeTitle",
                   message: `确定要删除主题 "${theme.attrs.name || "未命名主题"}" 吗？此操作不可撤销。`,
                   messageKey: "canvas.deleteThemeMessage",
-                  messageParams: { name: theme.attrs.name || "未命名主题" },
+                  messageParams: { name: theme.attrs.name || t("common.unnamed") },
                   confirmText: "删除主题",
                   confirmTextKey: "dialog.deleteThemeConfirm",
                   danger: true,
@@ -1387,7 +1401,7 @@ export function Inspector({ projectDirectory }: InspectorProps = {}) {
                 if (ok) removeTheme(theme.id);
               }}
             >
-              <X size={15} />删除主题
+              <X size={15} />{t("dialog.deleteThemeConfirm")}
             </button>
           </section>
         </div>
@@ -1414,7 +1428,7 @@ export function Inspector({ projectDirectory }: InspectorProps = {}) {
         />
         <div className="inspector-body">
           <InspectorCard
-            title="布局坐标"
+            title={t("inspector.layoutCoordinates")}
             icon={<Sliders size={15} className="card-icon" />}
           >
             <Fields fields={LAYOUT_FIELDS} attrs={layout.attrs} target="Layout" onChange={(key, value) => updateLayout(theme.id, layout.id, { [key]: value })} />
@@ -1436,7 +1450,7 @@ export function Inspector({ projectDirectory }: InspectorProps = {}) {
                 if (ok) removeLayout(theme.id, layout.id);
               }}
             >
-              <X size={15} />删除布局
+              <X size={15} />{t("inspector.deleteLayout")}
             </button>
           </section>
         </div>
@@ -1452,11 +1466,11 @@ export function Inspector({ projectDirectory }: InspectorProps = {}) {
   const commonFields = definitionFields.filter((field) => field.section === "common");
   const resourceFields = definitionFields.filter((field) => !field.section);
   const conditionalSections = ([
-    ["normal", "普通文本"],
-    ["arc", "圆弧文本"],
-    ["system", "系统组件"],
-    ["application", "应用参数"],
-    ["flex", "自动布局"],
+    ["normal", t("inspector.textLayoutPlain")],
+    ["arc", t("inspector.textLayoutArc")],
+    ["system", t("inspector.systemComponent")],
+    ["application", t("inspector.appArgs")],
+    ["flex", t("inspector.autoLayout")],
   ] as const).map(([key, label]) => ({ key, label, fields: definitionFields.filter((field) => field.section === key) }))
     .filter((section) => section.fields.some((field) => isFieldVisible(field, resource.attrs) || Boolean(resource.attrs[field.key])));
   const changeResource = async (key: string, value: string) => {
@@ -1534,7 +1548,7 @@ export function Inspector({ projectDirectory }: InspectorProps = {}) {
       <div className="inspector-body">
         {resourceFields.length > 0 ? (
           <InspectorCard
-            title="基础属性"
+            title={t("inspector.basicProperties")}
             icon={<Sliders size={15} className="card-icon" />}
           >
             <Fields fields={resourceFields} attrs={resource.attrs} target={resource.type} resourceType={resource.type} resource={resource} onChange={changeResource} />
@@ -1553,7 +1567,7 @@ export function Inspector({ projectDirectory }: InspectorProps = {}) {
 
         {commonFields.length > 0 ? (
           <InspectorCard
-            title="通用属性"
+            title={t("inspector.commonProperties")}
             icon={<Settings size={15} className="card-icon" />}
           >
             <Fields fields={commonFields} attrs={resource.attrs} target={resource.type} resourceType={resource.type} resource={resource} onChange={changeResource} />
@@ -1565,7 +1579,7 @@ export function Inspector({ projectDirectory }: InspectorProps = {}) {
         <section className="inspector-danger-card">
           <button
             onClick={async () => {
-              const name = resource.attrs.name || RESOURCE_DEFINITION_MAP[resource.type].label;
+              const name = resource.attrs.name || translateOr(definition.labelKey, definition.label);
               const ok = await dialogManager.confirm({
                 title: "删除资源",
                 titleKey: "dialog.deleteResourceTitle",
@@ -1579,7 +1593,7 @@ export function Inspector({ projectDirectory }: InspectorProps = {}) {
               if (ok) removeResource(resource.id);
             }}
           >
-            <X size={15} />删除资源
+            <X size={15} />{t("inspector.deleteResource")}
           </button>
         </section>
       </div>

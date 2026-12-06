@@ -8,6 +8,7 @@ import {
 } from "../../core/preview";
 import { refName, type WatchfacePreviewContext, type WatchfaceProject, type WatchfaceResource } from "../../core/model";
 import { Bitmap, findResource, imageAsset, numberAttr, Placeholder, recolorFor } from "./common";
+import { t } from "../../i18n";
 
 interface ProgressRendererProps {
   project: WatchfaceProject;
@@ -20,9 +21,9 @@ interface ProgressRendererProps {
 export function ProgressRenderer({ project, resource, now, preview, arc }: ProgressRendererProps) {
   const isRecolorSupported = resource.attrs.supportRecolor === "true";
   const image = findResource(project, refName(resource.attrs.ref), isRecolorSupported ? preview.color : "");
-  if (!image || image.type !== "Image") return <Placeholder label="进度图片未设置" />;
+  if (!image || image.type !== "Image") return <Placeholder label={t("resource.progressImageNotSet")} />;
   const asset = imageAsset(project, image.attrs.src);
-  if (!asset) return <Placeholder label={image.attrs.src || "缺少进度图片"} />;
+  if (!asset) return <Placeholder label={image.attrs.src || t("resource.progressImageMissing")} />;
 
   const start = resource.attrs.valueStartSource
     ? numericMetric(resource.attrs.valueStartSource, now, preview.metrics)

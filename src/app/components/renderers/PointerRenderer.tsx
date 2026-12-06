@@ -2,6 +2,7 @@ import { numericMetric } from "../../core/metrics";
 import { clampProgress } from "../../core/preview";
 import { refName, type WatchfacePreviewContext, type WatchfaceProject, type WatchfaceResource } from "../../core/model";
 import { findResource, ImageView, numberAttr, Placeholder } from "./common";
+import { t } from "../../i18n";
 
 interface PointerRendererProps {
   project: WatchfaceProject;
@@ -13,7 +14,7 @@ interface PointerRendererProps {
 export function PointerRenderer({ project, resource, now, preview }: PointerRendererProps) {
   const isRecolorSupported = resource.attrs.supportRecolor === "true";
   const image = findResource(project, refName(resource.attrs.ref), isRecolorSupported ? preview.color : "");
-  if (!image || image.type !== "Image") return <Placeholder label="指针图片未设置" />;
+  if (!image || image.type !== "Image") return <Placeholder label={t("resource.pointerImageNotSet")} />;
   const progress = clampProgress(
     numericMetric(resource.attrs.source, now, preview.metrics),
     numberAttr(resource, "valueStart"),

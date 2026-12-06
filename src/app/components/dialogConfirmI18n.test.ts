@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
 const confirmSources = [
@@ -12,7 +13,7 @@ const confirmSources = [
 describe("dialogManager.confirm call-site translation metadata", () => {
   it("migrates all 14 audited calls and supplies fallbacks for every key", () => {
     const calls = confirmSources.flatMap(({ file, expected }) => {
-      const source = readFileSync(new URL(file, import.meta.url), "utf8");
+      const source = readFileSync(resolve(process.cwd(), "app/components", file), "utf8");
       const blocks = [...source.matchAll(/dialogManager\.confirm\(\{([\s\S]*?)\n\s*\}\);/g)]
         .map((match) => match[1]);
       expect(blocks, file).toHaveLength(expected);

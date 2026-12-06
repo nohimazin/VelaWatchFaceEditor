@@ -42,12 +42,14 @@ import { convertImageToLvgl, type LvglImageConversionResult } from "../core/lvgl
 import { InspectorCard, InspectorHeader, InspectorNavigation } from "./Inspector";
 import { CodeEditorDialog } from "./dialogs/CodeEditorDialog";
 import { CodeMirrorEditor, type CodeLanguage } from "./editor/CodeMirrorEditor";
+import { t, translateOr, useTranslation } from "../i18n";
+import type { TranslationKey } from "../i18n";
 
 export type AssetReference =
-  | { kind: "watchface"; fieldLabel: string; selection: Selection }
-  | { kind: "theme"; themeId: string; themeName: string; fieldLabel: string; selection: Selection }
-  | { kind: "resource"; resourceId: string; resourceName: string; resourceType: string; fieldLabel: string; selection: Selection }
-  | { kind: "child"; resourceId: string; resourceName: string; resourceType: string; childIndex: number; fieldLabel: string; selection: Selection };
+  | { kind: "watchface"; fieldLabel: string; fieldLabelKey?: TranslationKey; selection: Selection }
+  | { kind: "theme"; themeId: string; themeName: string; fieldLabel: string; fieldLabelKey?: TranslationKey; selection: Selection }
+  | { kind: "resource"; resourceId: string; resourceName: string; resourceType: string; resourceTypeKey?: TranslationKey; fieldLabel: string; fieldLabelKey?: TranslationKey; selection: Selection }
+  | { kind: "child"; resourceId: string; resourceName: string; resourceType: string; resourceTypeKey?: TranslationKey; childIndex: number; fieldLabel: string; fieldLabelKey?: TranslationKey; selection: Selection };
 
 export function findAssetReferences(project: WatchfaceProject, assetPath: string): AssetReference[] {
   const normalizedTarget = normalizePath(assetPath);
@@ -57,10 +59,11 @@ export function findAssetReferences(project: WatchfaceProject, assetPath: string
   for (const [key, value] of Object.entries(project.watchface)) {
     if (value && normalizePath(value) === normalizedTarget) {
       const fieldDef = WATCHFACE_FIELDS.find((f) => f.key === key);
-      const fieldLabel = fieldDef?.label || (key === "preview" ? "预览图片" : key);
+      const fieldLabel = translateOr(fieldDef?.labelKey, fieldDef?.label ?? (key === "preview" ? translateOr("inspector.previewImage", "预览图片") : key));
       results.push({
         kind: "watchface",
         fieldLabel,
+        fieldLabelKey: fieldDef?.labelKey,
         selection: { kind: "project" },
       });
     }
@@ -74,8 +77,9 @@ export function findAssetReferences(project: WatchfaceProject, assetPath: string
         results.push({
           kind: "theme",
           themeId: theme.id,
-          themeName: theme.attrs.name || "未命名主题",
-          fieldLabel: fieldDef?.label || key,
+          themeName: theme.attrs.name || translateOr("inspector.unnamedTheme", "未命名主题"),
+          fieldLabel: translateOr(fieldDef?.labelKey, fieldDef?.label ?? key),
+          fieldLabelKey: fieldDef?.labelKey,
           selection: { kind: "theme", themeId: theme.id },
         });
       }
@@ -85,8 +89,8 @@ export function findAssetReferences(project: WatchfaceProject, assetPath: string
   // 3. 资源及子项引用检查
   for (const resource of project.resources) {
     const resDef = RESOURCE_DEFINITION_MAP[resource.type];
-    const resourceName = resource.attrs.name || "未命名资源";
-    const resourceType = resDef?.label || resource.type;
+    const resourceName = resource.attrs.name || translateOr("resource.unnamed", "未命名资源");
+    const resourceType = translateOr(resDef?.labelKey, resDef?.label ?? resource.type);
 
     for (const [key, value] of Object.entries(resource.attrs)) {
       if (value && normalizePath(value) === normalizedTarget) {
@@ -96,7 +100,9 @@ export function findAssetReferences(project: WatchfaceProject, assetPath: string
           resourceId: resource.id,
           resourceName,
           resourceType,
-          fieldLabel: fieldDef?.label || key,
+          resourceTypeKey: resDef?.labelKey,
+          fieldLabel: translateOr(fieldDef?.labelKey, fieldDef?.label ?? key),
+          fieldLabelKey: fieldDef?.labelKey,
           selection: { kind: "resource", resourceId: resource.id },
         });
       }
@@ -112,8 +118,10 @@ export function findAssetReferences(project: WatchfaceProject, assetPath: string
               resourceId: resource.id,
               resourceName,
               resourceType,
+              resourceTypeKey: resDef?.labelKey,
               childIndex,
-              fieldLabel: childFieldDef?.label || key,
+              fieldLabel: translateOr(childFieldDef?.labelKey, childFieldDef?.label ?? key),
+              fieldLabelKey: childFieldDef?.labelKey,
               selection: { kind: "resource", resourceId: resource.id },
             });
           }
@@ -126,19 +134,22 @@ export function findAssetReferences(project: WatchfaceProject, assetPath: string
 }
 
 export function labelForAssetReference(reference: AssetReference): string {
+  const field = translateOr(reference.fieldLabelKey, reference.fieldLabel);
+  const type = "resourceType" in reference ? translateOr(reference.resourceTypeKey, reference.resourceType) : "";
   switch (reference.kind) {
     case "watchface":
-      return `表盘属性 · ${reference.fieldLabel}`;
+      return t("inspector.referenceWatchface", { field });
     case "theme":
-      return `主题「${reference.themeName}」· ${reference.fieldLabel}`;
+      return t("inspector.referenceTheme", { name: reference.themeName, field });
     case "resource":
-      return `${reference.resourceType}「${reference.resourceName}」· ${reference.fieldLabel}`;
+      return t("inspector.referenceResource", { type, name: reference.resourceName, field });
     case "child":
-      return `${reference.resourceType}「${reference.resourceName}」· 子项 ${reference.childIndex + 1} · ${reference.fieldLabel}`;
+      return t("inspector.referenceChild", { type, name: reference.resourceName, index: reference.childIndex + 1, field });
   }
 }
 
 export function AssetReferences({ references }: { references: AssetReference[] }) {
+  const { t } = useTranslation();
   const navigateTo = useEditorStore((state) => state.navigateTo);
   const [expanded, setExpanded] = useState(false);
   if (references.length === 0) return null;
@@ -152,7 +163,7 @@ export function AssetReferences({ references }: { references: AssetReference[] }
         onClick={() => setExpanded((current) => !current)}
       >
         <Layers size={15} />
-        <span>被 {references.length} 处引用</span>
+        <span>{t("inspector.referenceCount", { count: references.length })}</span>
         <ChevronDown size={15} />
       </button>
       {expanded ? (
@@ -162,7 +173,7 @@ export function AssetReferences({ references }: { references: AssetReference[] }
               type="button"
               key={`${reference.kind}-${index}`}
               onClick={() => navigateTo(reference.selection)}
-              title="跳转到引用位置"
+              title={t("inspector.jumpToReference")}
             >
               <span>{labelForAssetReference(reference)}</span>
               <ArrowUpRight size={14} />
@@ -189,15 +200,15 @@ export function formatFileSizeKB(bytes: number): string {
 function formatBytes(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
   const kb = bytes / 1024;
-  if (kb < 1024) return `${kb.toFixed(2)} KB (${bytes.toLocaleString()} 字节)`;
+  if (kb < 1024) return `${kb.toFixed(2)} KB (${bytes.toLocaleString()} ${t("common.unitBytes")})`;
   const mb = kb / 1024;
-  return `${mb.toFixed(2)} MB (${bytes.toLocaleString()} 字节)`;
+  return `${mb.toFixed(2)} MB (${bytes.toLocaleString()} ${t("common.unitBytes")})`;
 }
 
 function formatDate(timestamp?: number): string {
-  if (!timestamp) return "未知";
+  if (!timestamp) return t("common.unknown");
   const date = new Date(timestamp);
-  if (isNaN(date.getTime())) return "未知";
+  if (isNaN(date.getTime())) return t("common.unknown");
   const Y = date.getFullYear();
   const M = String(date.getMonth() + 1).padStart(2, "0");
   const D = String(date.getDate()).padStart(2, "0");
@@ -227,40 +238,40 @@ export function getAssetTypeBadge(path: string, isImg: boolean, isText: boolean)
 } {
   const lower = path.toLowerCase();
   if (lower.endsWith(".png")) {
-    return { label: "PNG", color: "#38a096", desc: "PNG 便携式网络图形", category: "image" };
+    return { label: "PNG", color: "#38a096", desc: t("file.formatPng"), category: "image" };
   }
   if (lower.endsWith(".rle")) {
-    return { label: "LVGL RLE", color: "#d97706", desc: "LVGL 行程编码压缩图 (直接解码预览)", category: "image" };
+    return { label: "LVGL RLE", color: "#d97706", desc: t("file.formatRle"), category: "image" };
   }
   if (lower.endsWith(".bin")) {
     if (isImg) {
-      return { label: "LVGL BIN", color: "#2563eb", desc: "LVGL 二进制位图 (直接解码预览)", category: "image" };
+      return { label: "LVGL BIN", color: "#2563eb", desc: t("file.formatBin"), category: "image" };
     }
-    return { label: "BIN", color: "#64748b", desc: "通用二进制数据文件", category: "binary" };
+    return { label: "BIN", color: "#64748b", desc: t("file.formatBinary"), category: "binary" };
   }
   if (lower.endsWith(".jpg") || lower.endsWith(".jpeg")) {
-    return { label: "JPEG", color: "#0891b2", desc: "JPEG 图像", category: "image" };
+    return { label: "JPEG", color: "#0891b2", desc: t("file.formatJpeg"), category: "image" };
   }
   if (lower.endsWith(".webp")) {
-    return { label: "WEBP", color: "#7c3aed", desc: "WebP 图像", category: "image" };
+    return { label: "WEBP", color: "#7c3aed", desc: t("file.formatWebp"), category: "image" };
   }
   if (lower.endsWith(".lua")) {
-    return { label: "LUA", color: "#059669", desc: "Lua 逻辑脚本文件", category: "lua" };
+    return { label: "LUA", color: "#059669", desc: t("file.formatLua"), category: "lua" };
   }
   if (lower.endsWith(".json")) {
-    return { label: "JSON", color: "#d97706", desc: "JSON 数据配置文件", category: "data" };
+    return { label: "JSON", color: "#d97706", desc: t("file.formatJson"), category: "data" };
   }
   if (lower.endsWith(".xml")) {
-    return { label: "XML", color: "#ea580c", desc: "XML 数据文件", category: "data" };
+    return { label: "XML", color: "#ea580c", desc: t("file.formatXml"), category: "data" };
   }
   if (lower.endsWith(".txt") || lower.endsWith(".md")) {
-    return { label: "TXT", color: "#475569", desc: "纯文本文件", category: "text" };
+    return { label: "TXT", color: "#475569", desc: t("file.formatText"), category: "text" };
   }
   if (isText) {
-    return { label: "TEXT", color: "#475569", desc: "文本数据文件", category: "text" };
+    return { label: "TEXT", color: "#475569", desc: t("file.formatTextData"), category: "text" };
   }
   const ext = path.split(".").pop()?.toUpperCase() || "FILE";
-  return { label: ext, color: "#64748b", desc: `${ext} 格式文件`, category: "other" };
+  return { label: ext, color: "#64748b", desc: t("file.formatOther", { ext }), category: "other" };
 }
 
 export interface AssetInspectorProps {
@@ -274,6 +285,7 @@ export const AssetInspector = memo(function AssetInspector({
   assetPath,
   projectDirectory,
 }: AssetInspectorProps) {
+  const { t, language } = useTranslation();
   const asset = project.assets[assetPath];
   const removeAsset = useEditorStore((state) => state.removeAsset);
   const updateAssetContent = useEditorStore((state) => state.updateAssetContent);
@@ -298,7 +310,7 @@ export const AssetInspector = memo(function AssetInspector({
   const isXml = assetPath.toLowerCase().endsWith(".xml");
   const codeLanguage: CodeLanguage = isLua ? "lua" : isXml ? "xml" : "text";
   const filename = assetPath.split("/").at(-1) ?? "";
-  const typeBadge = useMemo(() => getAssetTypeBadge(assetPath, isImg, isText), [assetPath, isImg, isText]);
+  const typeBadge = useMemo(() => getAssetTypeBadge(assetPath, isImg, isText), [assetPath, isImg, isText, language]);
 
   const width = asset?.width || naturalSize?.width || 0;
   const height = asset?.height || naturalSize?.height || 0;
@@ -336,7 +348,7 @@ export const AssetInspector = memo(function AssetInspector({
   // 引用追踪
   const references = useMemo(
     () => findAssetReferences(project, assetPath),
-    [project, assetPath],
+    [project, assetPath, language],
   );
 
   // 复制路径
@@ -397,7 +409,14 @@ export const AssetInspector = memo(function AssetInspector({
       }
     } catch (err) {
       const msg = err instanceof Error ? err.message : "图像格式转换失败";
-      void dialogManager.alert({ title: "转换失败", message: msg, type: "error" });
+      void dialogManager.alert({
+        title: "转换失败",
+        message: msg,
+        titleKey: "dialog.conversionFailedTitle",
+        messageKey: err instanceof Error ? "dialog.errorDetails" : "dialog.conversionUnknownError",
+        messageParams: err instanceof Error ? { detail: err.message } : undefined,
+        type: "error",
+      });
     } finally {
       setConvertingFormat(null);
     }
@@ -445,7 +464,14 @@ export const AssetInspector = memo(function AssetInspector({
       }
       removeAsset(assetPath);
     } catch (error) {
-      void dialogManager.alert({ title: "永久删除文件失败", message: error instanceof Error ? error.message : "永久删除文件失败", type: "error" });
+      void dialogManager.alert({
+        title: "永久删除文件失败",
+        message: error instanceof Error ? error.message : "永久删除文件失败",
+        titleKey: "dialog.permanentlyDeleteFileFailedTitle",
+        messageKey: error instanceof Error ? "dialog.errorDetails" : "dialog.permanentlyDeleteFileUnknownError",
+        messageParams: error instanceof Error ? { detail: error.message } : undefined,
+        type: "error",
+      });
     }
   }, [assetPath, projectDirectory, removeAsset]);
 
@@ -456,8 +482,8 @@ export const AssetInspector = memo(function AssetInspector({
         <div className="inspector-body">
           <div className="empty-state-card">
             <FileText size={28} className="empty-state-icon" />
-            <div className="empty-state-title">文件不存在</div>
-            <div className="empty-state-desc">resources/{assetPath} 未在当前项目资源库中找到，可能已被删除或移除。</div>
+            <div className="empty-state-title">{t("file.fileNotExist")}</div>
+            <div className="empty-state-desc">{t("file.notFoundMessage", { path: assetPath })}</div>
           </div>
         </div>
       </aside>
@@ -468,7 +494,7 @@ export const AssetInspector = memo(function AssetInspector({
   const renderHeaderPreview = () => {
     if (isImg) {
       return (
-        <div className="resource-preview asset-header-preview" title={dimensionsStr ? `尺寸: ${dimensionsStr}` : typeBadge.desc}>
+        <div className="resource-preview asset-header-preview" title={dimensionsStr ? t("file.dimensions", { size: dimensionsStr }) : typeBadge.desc}>
           <img src={asset.url} alt={filename} className="asset-header-img" />
         </div>
       );
@@ -511,7 +537,7 @@ export const AssetInspector = memo(function AssetInspector({
       <InspectorHeader
         preview={renderHeaderPreview()}
         name={filename}
-        namePlaceholder="未命名文件"
+        namePlaceholder={t("file.unnamedFile")}
         dimensions={isImg ? dimensionsStr : formatFileSizeKB(asset.blob.size)}
         dimensionsUnit={isImg ? undefined : ""}
         disabled
@@ -522,7 +548,7 @@ export const AssetInspector = memo(function AssetInspector({
         {/* 1. 内容预览区（切图 / 代码 / 十六进制转储） */}
         {isImg ? (
           <InspectorCard
-            title="切图预览"
+            title={t("file.cropPreview")}
             icon={<Eye size={15} className="card-icon" />}
             badge={
               <span
@@ -540,10 +566,10 @@ export const AssetInspector = memo(function AssetInspector({
                   e.stopPropagation();
                   setActualSizeView((prev) => !prev);
                 }}
-                title={actualSizeView ? "切换为自适应缩放" : "切换为 1:1 实际大小"}
+                title={actualSizeView ? t("file.cropFitHint") : t("file.cropActualHint")}
               >
                 {actualSizeView ? <ZoomOut size={13} /> : <ZoomIn size={13} />}
-                <span>{actualSizeView ? "自适应" : "实际尺寸"}</span>
+                <span>{actualSizeView ? t("file.fitToWindow") : t("file.actualSize")}</span>
               </button>
             }
           >
@@ -572,14 +598,14 @@ export const AssetInspector = memo(function AssetInspector({
           </InspectorCard>
         ) : isText ? (
           <InspectorCard
-            title={typeBadge.category === "lua" ? "Lua 脚本预览" : "文本数据预览"}
+            title={typeBadge.category === "lua" ? t("file.luaPreview") : t("file.textPreview")}
             icon={typeBadge.category === "lua" ? <FileCode size={15} className="card-icon" /> : <FileText size={15} className="card-icon" />}
             badge={
               <span
                 className="asset-type-badge-pill"
                 style={{ backgroundColor: `${typeBadge.color}1f`, color: typeBadge.color }}
               >
-                {textContent !== null ? `${textLines.length} 行` : typeBadge.label}
+                {textContent !== null ? t("file.lines", { count: textLines.length }) : typeBadge.label}
               </span>
             }
             headerExtra={
@@ -591,10 +617,10 @@ export const AssetInspector = memo(function AssetInspector({
                     e.stopPropagation();
                     setIsEditorOpen(true);
                   }}
-                  title="在大窗口中编辑代码 (独立保存、撤销、重做)"
+                  title={t("file.editInWindow")}
                 >
                   <Edit3 size={12} />
-                  <span>编辑</span>
+                  <span>{t("file.edit")}</span>
                 </button>
                 <button
                   type="button"
@@ -603,17 +629,17 @@ export const AssetInspector = memo(function AssetInspector({
                     e.stopPropagation();
                     handleCopyContent();
                   }}
-                  title="复制脚本完整内容"
+                  title={t("file.copyFullScript")}
                 >
                   {copiedContent ? <Check size={12} color="#059669" /> : <Copy size={12} />}
-                  <span>{copiedContent ? "已复制" : "复制代码"}</span>
+                  <span>{copiedContent ? t("common.copied") : t("common.copyCode")}</span>
                 </button>
               </div>
             }
           >
             <div className="asset-code-preview-container">
               {loadingContent ? (
-                <div className="asset-code-loading">正在读取脚本内容...</div>
+                <div className="asset-code-loading">{t("file.readingScript")}</div>
               ) : textContent !== null ? (
                 <CodeMirrorEditor
                   value={normalizedText}
@@ -621,7 +647,7 @@ export const AssetInspector = memo(function AssetInspector({
                   readOnly
                 />
               ) : (
-                <div className="asset-code-empty">未能读取文本内容</div>
+                <div className="asset-code-empty">{t("file.cannotReadText")}</div>
               )}
             </div>
           </InspectorCard>
@@ -630,20 +656,20 @@ export const AssetInspector = memo(function AssetInspector({
         {/* LVGL 格式转换卡片 (RLE / BIN) */}
         {isImg ? (
           <InspectorCard
-            title="LVGL 格式转换"
+            title={t("file.lvglConversion")}
             icon={<Sparkles size={15} className="card-icon" />}
             badge={
               <span
                 className="asset-type-badge-pill"
                 style={{ backgroundColor: "rgba(28, 124, 119, 0.12)", color: "#1c7c77" }}
               >
-                Vela 原生
+                {t("file.nativeFormat")}
               </span>
             }
           >
             <div className="asset-convert-container">
               <p className="asset-convert-hint">
-                将图像转为小米 Vela 手表原生支持的独立切图格式，供 Lua 脚本或组件直接调用：
+                {t("file.conversionHint")}
               </p>
 
               <div className="asset-convert-grid">
@@ -652,17 +678,17 @@ export const AssetInspector = memo(function AssetInspector({
                   className="asset-convert-btn"
                   disabled={convertingFormat !== null || assetPath.toLowerCase().endsWith(".rle")}
                   onClick={() => handleConvert("rle")}
-                  title={assetPath.toLowerCase().endsWith(".rle") ? "当前已是 RLE 格式" : "转换为 256 色游程压缩图 (.rle)"}
+                  title={assetPath.toLowerCase().endsWith(".rle") ? t("file.alreadyRle") : t("file.convertRle")}
                 >
                   <div className="asset-convert-btn-header">
                     <span className="asset-convert-btn-title">
                       {convertingFormat === "rle" ? <RefreshCw size={13} className="spin" /> : <Binary size={13} />}
-                      转为 RLE
+                      {t("file.toRle")}
                     </span>
-                    <span className="asset-convert-btn-tag is-rle">推荐背景</span>
+                    <span className="asset-convert-btn-tag is-rle">{t("file.recommendedBackground")}</span>
                   </div>
                   <span className="asset-convert-btn-desc">
-                    256 色调色板 + 游程压缩，体积缩小 70%~90%，最省闪存
+                    {t("file.rleHint")}
                   </span>
                 </button>
 
@@ -671,17 +697,17 @@ export const AssetInspector = memo(function AssetInspector({
                   className="asset-convert-btn"
                   disabled={convertingFormat !== null || assetPath.toLowerCase().endsWith(".bin")}
                   onClick={() => handleConvert("bin")}
-                  title={assetPath.toLowerCase().endsWith(".bin") ? "当前已是 BIN 格式" : "转换为 32 位真彩裸位图 (.bin)"}
+                  title={assetPath.toLowerCase().endsWith(".bin") ? t("file.alreadyBin") : t("file.convertBin")}
                 >
                   <div className="asset-convert-btn-header">
                     <span className="asset-convert-btn-title">
                       {convertingFormat === "bin" ? <RefreshCw size={13} className="spin" /> : <Binary size={13} />}
-                      转为 BIN
+                      {t("file.toBin")}
                     </span>
-                    <span className="asset-convert-btn-tag is-bin">推荐小图标</span>
+                    <span className="asset-convert-btn-tag is-bin">{t("file.recommendedIcon")}</span>
                   </div>
                   <span className="asset-convert-btn-desc">
-                    32 位 BGRA 裸数据，100% 真彩无损，零 CPU 解码开销
+                    {t("file.binHint")}
                   </span>
                 </button>
               </div>
@@ -690,7 +716,7 @@ export const AssetInspector = memo(function AssetInspector({
                 <div className="asset-convert-result-card">
                   <div className="asset-convert-result-header">
                     <span>
-                      ✓ 转换成功并已保存：{conversionResult.targetFilename}
+                      {t("file.convertSuccess", { name: conversionResult.targetFilename })}
                     </span>
                   </div>
 
@@ -711,19 +737,19 @@ export const AssetInspector = memo(function AssetInspector({
                       type="button"
                       className="asset-convert-action-btn is-download"
                       onClick={() => handleDownloadConverted(conversionResult)}
-                      title="下载转换后的文件到本地"
+                      title={t("file.downloadConverted")}
                     >
                       <Download size={12} />
-                      <span>下载文件</span>
+                      <span>{t("file.downloadFile")}</span>
                     </button>
                     <button
                       type="button"
                       className="asset-convert-action-btn is-navigate"
                       onClick={() => setSelection({ kind: "asset", path: conversionResult.targetPath })}
-                      title="在资产列表中查看新生成的文件"
+                      title={t("file.viewNewFile")}
                     >
                       <ArrowRight size={12} />
-                      <span>查看新文件</span>
+                      <span>{t("file.viewFile")}</span>
                     </button>
                   </div>
                 </div>
@@ -734,33 +760,33 @@ export const AssetInspector = memo(function AssetInspector({
 
         {/* 2. 详细元数据 */}
         <InspectorCard
-          title="文件信息"
+          title={t("file.fileInfo")}
           icon={<FileText size={15} className="card-icon" />}
         >
           <div className="asset-meta-table">
             <div className="asset-meta-row">
-              <span className="asset-meta-label">相对路径</span>
+              <span className="asset-meta-label">{t("file.relativePath")}</span>
               <div className="asset-meta-value-with-action">
                 <span className="asset-meta-path-text" title={`resources/${assetPath}`}>resources/{assetPath}</span>
                 <button
                   type="button"
                   className="asset-mini-action-btn"
                   onClick={handleCopyPath}
-                  title="复制资源相对路径"
+                  title={t("file.copyRelativePath")}
                 >
                   {copied ? <Check size={13} color="#059669" /> : <Copy size={13} />}
-                  <span>{copied ? "已复制" : "复制"}</span>
+                  <span>{copied ? t("common.copied") : t("common.copy")}</span>
                 </button>
               </div>
             </div>
 
             <div className="asset-meta-row">
-              <span className="asset-meta-label">文件类型</span>
+              <span className="asset-meta-label">{t("file.fileType")}</span>
               <span className="asset-meta-value">{typeBadge.desc}</span>
             </div>
 
             <div className="asset-meta-row">
-              <span className="asset-meta-label">文件大小</span>
+              <span className="asset-meta-label">{t("file.fileSize")}</span>
               <span className="asset-meta-value">
                 {isImg ? formatBytes(asset.blob.size) : formatFileSizeKB(asset.blob.size)}
               </span>
@@ -768,20 +794,20 @@ export const AssetInspector = memo(function AssetInspector({
 
             {isText && textContent !== null ? (
               <div className="asset-meta-row">
-                <span className="asset-meta-label">代码行数</span>
-                <span className="asset-meta-value">{textLines.length} 行</span>
+                <span className="asset-meta-label">{t("file.codeLines")}</span>
+                <span className="asset-meta-value">{t("file.lines", { count: textLines.length })}</span>
               </div>
             ) : null}
 
             {isImg && width && height ? (
               <>
                 <div className="asset-meta-row">
-                  <span className="asset-meta-label">分辨率</span>
-                  <span className="asset-meta-value">{width} × {height} 像素</span>
+                  <span className="asset-meta-label">{t("file.resolution")}</span>
+                  <span className="asset-meta-value">{t("file.resolutionValue", { width, height, unit: t("common.unitPixel") })}</span>
                 </div>
                 {aspectRatioStr ? (
                   <div className="asset-meta-row">
-                    <span className="asset-meta-label">宽高比</span>
+                    <span className="asset-meta-label">{t("file.aspectRatio")}</span>
                     <span className="asset-meta-value">{aspectRatioStr}</span>
                   </div>
                 ) : null}
@@ -790,7 +816,7 @@ export const AssetInspector = memo(function AssetInspector({
 
             {asset.lastModified ? (
               <div className="asset-meta-row">
-                <span className="asset-meta-label">修改时间</span>
+                <span className="asset-meta-label">{t("file.modifiedTime")}</span>
                 <span className="asset-meta-value">{formatDate(asset.lastModified)}</span>
               </div>
             ) : null}
@@ -799,8 +825,8 @@ export const AssetInspector = memo(function AssetInspector({
 
         {/* 3. 危险操作 */}
         <section className="inspector-danger-card">
-          <button type="button" onClick={handleDeleteFile} title="从磁盘与资源库中永久删除此文件">
-            <Trash2 size={15} /> 永久删除文件
+          <button type="button" onClick={handleDeleteFile} title={t("file.deleteFromDisk")}>
+            <Trash2 size={15} /> {t("file.deleteFileTitle")}
           </button>
         </section>
       </div>

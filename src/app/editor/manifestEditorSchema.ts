@@ -13,6 +13,7 @@ import type { TranslationKey } from "../i18n/translationKeys";
 export type FieldKind = "text" | "number" | "boolean" | "select" | "color" | "colorGroup" | "reference" | "textOrReference" | "asset" | "dataSource";
 export type FieldSection = "common" | "normal" | "arc" | "application" | "flex" | "system";
 export type PreviewSupport = "full" | "partial" | "device";
+export type ResourceGroupId = "base" | "data" | "composite";
 
 interface EditorFieldDefinition {
   key: string;
@@ -64,7 +65,8 @@ interface EditorResourceDefinition {
   type: ResourceType;
   label: string;
   labelKey?: TranslationKey;
-  group: "基础" | "数据" | "组合";
+  group: ResourceGroupId;
+  groupKey?: TranslationKey;
   description: string;
   descriptionKey?: TranslationKey;
   fields: EditorFieldDefinition[];
@@ -81,7 +83,8 @@ export interface ResourceDefinition {
   type: ResourceType;
   label: string;
   labelKey?: TranslationKey;
-  group: "基础" | "数据" | "组合";
+  group: ResourceGroupId;
+  groupKey?: TranslationKey;
   description: string;
   descriptionKey?: TranslationKey;
   fields: FieldDefinition[];
@@ -153,6 +156,7 @@ export const RESOURCE_DEFINITIONS: ResourceDefinition[] = FORMAT_RESOURCE_DEFINI
     label: editor.label,
     labelKey: editor.labelKey,
     group: editor.group,
+    groupKey: editor.groupKey,
     description: editor.description,
     descriptionKey: editor.descriptionKey,
     defaults: format.defaults,

@@ -13,12 +13,13 @@ import { writeResourceBin } from "../../core/compiler/storage";
 import { createId, getDeviceDefinition, type Diagnostic } from "../../core/model";
 import { withDiagnosticMessageKey } from "../../core/diagnosticI18n";
 import { useTranslation } from "../../i18n";
+import type { TranslationKey } from "../../i18n";
 
-const BUILD_STAGE_LABELS: Record<CompileProgress["stage"], string> = {
-  prepare: "准备资源图",
-  "decode-images": "解析 PNG",
-  "encode-resources": "编码资源",
-  assemble: "组装 resource.bin",
+const BUILD_STAGE_KEYS: Record<CompileProgress["stage"], TranslationKey> = {
+  prepare: "build.prepareAssets",
+  "decode-images": "build.parsePng",
+  "encode-resources": "build.encodeResources",
+  assemble: "build.assembleBin",
 };
 
 interface BuildBinDialogProps {
@@ -38,7 +39,7 @@ export function BuildBinDialog({
   saving,
   onClose,
 }: BuildBinDialogProps) {
-  const { translateOr } = useTranslation();
+  const { t, translateOr } = useTranslation();
   const project = useEditorStore((state) => state.project);
   const contentRevision = useEditorStore((state) => state.contentRevision);
   const [phase, setPhase] = useState<"idle" | "compiling" | "writing" | "success" | "error">("idle");
@@ -79,13 +80,13 @@ export function BuildBinDialog({
         abortController.signal,
       );
       if (useEditorStore.getState().contentRevision !== startRevision) {
-        throw new WatchfaceCompileError("编译期间项目已更改，请保存后重新编译", [
+        throw new WatchfaceCompileError(t("build.changedDuringBuild"), [
           withDiagnosticMessageKey({
             id: createId("compile"),
             severity: "error",
             code: "project-changed-during-build",
-            message: "编译期间项目已更改，请保存后重新编译",
-            location: "编译",
+            message: t("build.changedDuringBuild"),
+            location: t("build.title"),
           }),
         ]);
       }
@@ -116,7 +117,7 @@ export function BuildBinDialog({
                 id: createId("compile"),
                 severity: "error",
                 code: "build-or-write-failed",
-                message: error instanceof Error ? error.message : "构建或写入失败",
+                message: error instanceof Error ? error.message : t("build.buildFailed"),
                 messageParams: { detail: error instanceof Error ? error.message : "" },
                 location: "resource.bin",
               }),
@@ -137,11 +138,11 @@ export function BuildBinDialog({
   if (!open) return null;
 
   const reason = errorCount > 0
-    ? `项目仍有 ${errorCount} 个校验错误`
+    ? t("build.validationErrors", { count: errorCount })
     : !clean
-      ? "项目尚未保存，请先保存项目"
+      ? t("build.notSaved")
       : saving
-        ? "项目正在保存"
+        ? t("build.saving")
         : "";
 
   const percentage = progress.total > 0 ? Math.round((progress.completed / progress.total) * 100) : 0;
@@ -154,12 +155,12 @@ export function BuildBinDialog({
       >
         {working ? (
           <div className="build-progress" aria-live="polite">
-            <strong>{phase === "writing" ? "写入 resource.bin" : BUILD_STAGE_LABELS[progress.stage]}</strong>
+            <strong>{phase === "writing" ? t("build.writingBin") : t(BUILD_STAGE_KEYS[progress.stage])}</strong>
             <progress max={100} value={phase === "writing" ? 100 : percentage} />
             <span>
               {phase === "writing"
-                ? "编译已完成，正在事务性写入"
-                : `${progress.completed}/${progress.total}（${percentage}%）`}
+                ? t("build.transactionWrite")
+                : t("build.progressCount", { completed: progress.completed, total: progress.total, percentage })}
             </span>
           </div>
         ) : null}
@@ -167,9 +168,9 @@ export function BuildBinDialog({
         {phase === "success" && result ? (
           <div className="build-result">
             <CheckCircle2 size={20} />
-            <strong>编译成功</strong>
+            <strong>{t("build.success")}</strong>
             <span>
-              {result.size.toLocaleString()} 字节 · {result.faceCount} 个主题 · {result.resourceCount} 个资源
+              {t("build.summary", { bytes: result.size.toLocaleString(), themes: result.faceCount, resources: result.resourceCount })}
             </span>
             <code>SHA-256 {result.sha256}</code>
           </div>
@@ -210,12 +211,12 @@ export function BuildBinDialog({
                 }}
               >
                 <Smartphone size={14} />
-                <span>推送到模拟器...</span>
+                <span>{t("build.pushing")}</span>
               </button>
             ) : null}
           </div>
           <button className="primary-button" disabled={working} onClick={onClose}>
-            确定
+            {t("common.confirm")}
           </button>
         </footer>
       </section>

@@ -5,63 +5,11 @@ import { RESOURCE_DEFINITION_MAP, type FieldDefinition } from "../editor/manifes
 import { generateWatchfaceId, getDeviceProfile, isImageAsset, isPreviewResource, normalizePath, refName, type Attributes, type WatchfaceProject, type WatchfaceResource } from "../core/model";
 import { getManifestAttributeAllowedValues } from "../device-definition";
 import { getDataSourceValidationError } from "../core/validation";
-import { translateDataSourceUnknown } from "../i18n";
+import { translateDataSourceUnknown, translateOr, useTranslation } from "../i18n";
 import { useEditorStore } from "../store/editorStore";
 import { measureResource } from "../core/measure";
 import { ResourceRenderer } from "./ResourceRenderer";
-
-const THEME_TYPE_LABELS: Record<string, string> = { normal: "普通", AOD: "息屏" };
-
-const JUMP_APP_LABELS: Record<string, string> = {
-  pressure: "压力",
-  breath: "呼吸放松",
-  heartrate: "心率",
-  sleep: "睡眠",
-  SpO2: "血氧",
-  sport: "运动",
-  activities: "活动记录",
-  media: "媒体控制",
-  settings: "设置",
-  compass: "指南针",
-  flashlight: "手电筒",
-  calendar: "日程",
-  remoteCamera: "遥控拍照",
-  sportsRecord: "运动记录",
-  alipay: "支付宝",
-  womenHealth: "女性健康",
-  chronograph: "秒表",
-  weather: "天气",
-  phone: "电话",
-  wxpay: "微信支付",
-  timer: "倒计时",
-  findPhone: "找设备",
-  alarm: "闹钟",
-  recorder: "录音机",
-  barometer: "气压计",
-  nfcCard: "NFC 卡",
-  voiceAssistant: "语音助手",
-  contact: "联系人",
-  sportsCourse: "运动课程",
-  temperature: "体温",
-  share: "分享",
-  bloodPressure: "血压",
-  ECG: "心电图",
-  vitalityValue: "活力值",
-  jsApplication: "JavaScript 应用",
-  luaApplication: "Lua 应用",
-  trainingStatus: "训练状态",
-  todo: "待办事项",
-  miJia: "米家",
-  glucose: "血糖",
-  sms: "短信",
-  worldclock: "世界时钟",
-  perpetualcalendar: "日历",
-  amap: "高德地图",
-  intercom: "对讲",
-  navigation: "导航",
-  research: "研究",
-  wechat: "微信",
-};
+import { jumpAppLabelKey, resourceGroupLabelKey, resourceTypeLabelKey, themeTypeLabelKey } from "../editor/displayLabels";
 
 interface FieldInputProps {
   field: FieldDefinition;
@@ -107,6 +55,7 @@ interface ComboboxInputProps {
 }
 
 export function ComboboxInput({ id, value, options, placeholder, disabled = false, onChange }: ComboboxInputProps) {
+  const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -161,8 +110,8 @@ export function ComboboxInput({ id, value, options, placeholder, disabled = fals
           type="button"
           className="combobox-clear"
           tabIndex={-1}
-          aria-label="清除内容"
-          title="清除已填内容"
+          aria-label={t("inspector.clearContent")}
+          title={t("inspector.clearContent")}
           onMouseDown={(event) => {
             event.preventDefault();
             event.stopPropagation();
@@ -177,7 +126,7 @@ export function ComboboxInput({ id, value, options, placeholder, disabled = fals
         type="button"
         className="combobox-toggle"
         tabIndex={-1}
-        aria-label="展开选项"
+        aria-label={t("inspector.expandOptions")}
         aria-expanded={open}
         disabled={disabled}
         onClick={() => setOpen((current) => !current)}
@@ -187,9 +136,9 @@ export function ComboboxInput({ id, value, options, placeholder, disabled = fals
       {open ? (
         <div className="combobox-popup" role="listbox">
           {resolvedOptions.length === 0 ? (
-            <div className="combobox-empty">暂无可用引用资源</div>
+            <div className="combobox-empty">{t("inspector.noReference")}</div>
           ) : displayOptions.length === 0 ? (
-            <div className="combobox-empty">无匹配选项</div>
+            <div className="combobox-empty">{t("inspector.noMatch")}</div>
           ) : (
             displayOptions.map((option) => (
               <button
@@ -266,6 +215,7 @@ export function ResourceReferenceSelect({
   allowPreviewResources = false,
   onChange,
 }: ResourceReferenceSelectProps) {
+  const { t } = useTranslation();
   const getOptions = useCallback((): ComboboxOption[] => {
     const validResources = allowPreviewResources
       ? resources
@@ -273,16 +223,19 @@ export function ResourceReferenceSelect({
     const options: ComboboxOption[] = validResources.map((resource) => ({
       value: `@${resource.attrs.name}`,
       label: `@${resource.attrs.name}`,
-      detail: `${RESOURCE_DEFINITION_MAP[resource.type]?.group ?? "基础"}组件 · ${RESOURCE_DEFINITION_MAP[resource.type]?.label || resource.type}`,
+      detail: t("inspector.referenceOptionDetail", {
+        group: translateOr(resourceGroupLabelKey(RESOURCE_DEFINITION_MAP[resource.type]?.group ?? "base"), RESOURCE_DEFINITION_MAP[resource.type]?.group ?? "base"),
+        label: translateOr(resourceTypeLabelKey(resource.type), RESOURCE_DEFINITION_MAP[resource.type]?.label || resource.type),
+      }),
       preview: <ResourceReferenceThumbnail project={project} resource={resource} />,
     }));
     if (value && !options.some((option) => option.value === value)) {
-      options.unshift({ value, label: value, detail: "引用无效" });
+      options.unshift({ value, label: value, detail: t("inspector.invalidReference") });
     }
     return options;
-  }, [allowPreviewResources, project, resources, value]);
+  }, [allowPreviewResources, project, resources, value, t]);
 
-  return <ComboboxInput id={id} value={value} options={getOptions} disabled={disabled} placeholder="未设置" onChange={onChange} />;
+  return <ComboboxInput id={id} value={value} options={getOptions} disabled={disabled} placeholder={t("common.notSet")} onChange={onChange} />;
 }
 
 interface AssetFolderNode {
@@ -293,6 +246,7 @@ interface AssetFolderNode {
 }
 
 export function AssetPathSelect({ field, value, project, onChange, disabled = false, id }: AssetPathSelectProps) {
+  const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const [filter, setFilter] = useState("");
   const [expandedFolders, setExpandedFolders] = useState<Set<string>>(() => new Set());
@@ -405,9 +359,9 @@ export function AssetPathSelect({ field, value, project, onChange, disabled = fa
             <span className="asset-picker-value" title={selected.path}>{selected.file}</span>
           </>
         ) : value ? (
-          <span className="asset-picker-value asset-picker-missing" title={value}>{value}（文件不存在）</span>
+          <span className="asset-picker-value asset-picker-missing" title={value}>{t("inspector.fileMissing", { value })}</span>
         ) : (
-          <span className="asset-picker-value asset-picker-placeholder">请选择文件</span>
+          <span className="asset-picker-value asset-picker-placeholder">{t("inspector.chooseFile")}</span>
         )}
         <ChevronDown className="asset-picker-caret" size={15} />
       </button>
@@ -415,8 +369,8 @@ export function AssetPathSelect({ field, value, project, onChange, disabled = fa
         <div className="asset-picker-popup" role="listbox">
           <label className="asset-picker-filter">
             <Search size={14} />
-            <input value={filter} onChange={(event) => setFilter(event.target.value)} placeholder="筛选文件名或路径" autoFocus />
-            {filter ? <button type="button" onClick={() => setFilter("")} title="清除筛选"><X size={13} /></button> : null}
+            <input value={filter} onChange={(event) => setFilter(event.target.value)} placeholder={t("inspector.filterFiles")} autoFocus />
+            {filter ? <button type="button" onClick={() => setFilter("")} title={t("inspector.clearFilter")}><X size={13} /></button> : null}
           </label>
           <div className="asset-picker-results">
             {(() => {
@@ -463,7 +417,7 @@ export function AssetPathSelect({ field, value, project, onChange, disabled = fa
                   </div>
                 );
               };
-              return nodeHasMatch(tree) ? renderFolder(tree, 0) : <div className="asset-picker-empty">无匹配文件</div>;
+              return nodeHasMatch(tree) ? renderFolder(tree, 0) : <div className="asset-picker-empty">{t("inspector.noMatchingFiles")}</div>;
             })()}
           </div>
         </div>
@@ -521,6 +475,7 @@ export function FieldInput({
   computableValue,
   resourceAttrs,
 }: FieldInputProps) {
+  const { t } = useTranslation();
   const navigateTo = useEditorStore((state) => state.navigateTo);
   const previewColor = useEditorStore((state) => state.previewColor);
   const setPreviewColor = useEditorStore((state) => state.setPreviewColor);
@@ -528,11 +483,11 @@ export function FieldInput({
   const allowedValues = target ? getManifestAttributeAllowedValues(project.device, target, field.key) : undefined;
   const id = `field-${field.key}`;
   const previewNote = field.previewSupport === "device"
-    ? "需设备支持"
+    ? t("inspector.deviceRequired")
     : field.previewSupport === "partial"
-      ? "可能与真机存在差异"
+      ? t("inspector.deviceDiff")
       : "";
-  const helpText = [field.help, previewNote].filter(Boolean).join(" · ");
+  const helpText = [translateOr(field.helpKey, field.help ?? ""), previewNote].filter(Boolean).join(" · ");
   const [mousePos, setMousePos] = useState<{ x: number; y: number } | null>(null);
 
   const handleMouseMove = (e: React.MouseEvent) => {
@@ -555,21 +510,21 @@ export function FieldInput({
       if (field.key === "recolorEnable") {
         if (!hasRecolorTable) {
           recolorBlocked = true;
-          recolorBlockedReason = "需先在表盘配置「动态颜色表」";
+          recolorBlockedReason = t("inspector.recolorTableRequired");
         }
       } else if (field.key === "supportRecolor") {
         if (!hasRecolorTable) {
           recolorBlocked = true;
-          recolorBlockedReason = "需先在表盘配置「动态颜色表」";
+          recolorBlockedReason = t("inspector.recolorTableRequired");
         } else if (!resourceAttrs?.ref?.trim()) {
           recolorBlocked = true;
-          recolorBlockedReason = "需先指定引用素材";
+          recolorBlockedReason = t("inspector.referenceAssetRequired");
         } else {
           const targetName = resourceAttrs.ref.replace(/^@/, "");
           const targetResource = project.resources.find((r) => r.attrs.name === targetName);
           if (!targetResource || targetResource.attrs.recolorEnable !== "true") {
             recolorBlocked = true;
-            recolorBlockedReason = "引用素材未开启允许换色";
+            recolorBlockedReason = t("inspector.recolorNotEnabled");
           }
         }
       }
@@ -579,7 +534,7 @@ export function FieldInput({
     const blockedReason = recolorBlocked
       ? recolorBlockedReason
       : allowedValues && !allowedValues.includes(nextValue)
-        ? `未验证值 ${nextValue}`
+        ? t("inspector.unverifiedValue", { value: nextValue })
         : null;
     return (
       <div
@@ -589,7 +544,7 @@ export function FieldInput({
       >
         <label className="field-row-label" htmlFor={id}>
           <span className="field-label-text">
-            {field.label}
+            {translateOr(field.labelKey, field.label)}
             {field.required ? <b className="field-required">*</b> : null}
           </span>
         </label>
@@ -616,7 +571,7 @@ export function FieldInput({
     if (field.kind === "select") {
       const options = field.options?.filter((option) => !allowedValues || allowedValues.includes(option));
       const known = options?.includes(value) ?? false;
-      const optionLabel = (option: string) => (options?.includes("AOD") ? THEME_TYPE_LABELS[option] ?? option : option);
+      const optionLabel = (option: string) => translateOr(themeTypeLabelKey(option), option);
       if (field.key === "jumpApp") {
         return (
           <ComboboxInput
@@ -624,19 +579,19 @@ export function FieldInput({
             value={value}
             options={(options ?? []).map((option) => ({
               value: option,
-              label: JUMP_APP_LABELS[option] ?? option,
+              label: translateOr(jumpAppLabelKey(option), option),
               detail: option,
             }))}
             disabled={disabled}
-            placeholder="输入或选择启动应用"
+            placeholder={t("inspector.appInput")}
             onChange={onChange}
           />
         );
       }
       return (
         <select id={id} value={value} disabled={disabled} onChange={(event) => onChange(event.target.value)}>
-          {!field.required ? <option value="">未设置</option> : null}
-          {value && !known ? <option value={value}>{value}（非预设值）</option> : null}
+          {!field.required ? <option value="">{t("common.notSet")}</option> : null}
+          {value && !known ? <option value={value}>{t("inspector.customValue", { value })}</option> : null}
           {options?.map((option) => <option key={option} value={option}>{optionLabel(option)}</option>)}
         </select>
       );
@@ -645,8 +600,8 @@ export function FieldInput({
     if (allowedValues) {
       return (
         <select id={id} value={value} disabled={disabled} onChange={(event) => onChange(event.target.value)}>
-          {!field.required ? <option value="">未设置</option> : null}
-          {value && !allowedValues.includes(value) ? <option value={value}>{value}（设备未验证）</option> : null}
+          {!field.required ? <option value="">{t("common.notSet")}</option> : null}
+          {value && !allowedValues.includes(value) ? <option value={value}>{t("inspector.deviceUnverifiedValue", { value })}</option> : null}
           {allowedValues.map((option) => <option key={option} value={option}>{option}</option>)}
         </select>
       );
@@ -681,7 +636,7 @@ export function FieldInput({
               type="button"
               className="child-jump-btn"
               onClick={() => navigateTo({ kind: "resource", resourceId: targetResource.id })}
-              title={`跳转到引用的资源 @${targetResource.attrs.name}（${RESOURCE_DEFINITION_MAP[targetResource.type]?.label || targetResource.type}）`}
+              title={t("inspector.jumpToResource", { name: targetResource.attrs.name, type: translateOr(resourceTypeLabelKey(targetResource.type), RESOURCE_DEFINITION_MAP[targetResource.type]?.label || targetResource.type) })}
             >
               <ArrowUpRight size={14} />
             </button>
@@ -701,8 +656,8 @@ export function FieldInput({
           value: name,
           label: name,
           detail: previewItem
-            ? `${RESOURCE_DEFINITION_MAP[resource.type]?.label || resource.type} · ${previewItem}`
-            : (RESOURCE_DEFINITION_MAP[resource.type]?.label || resource.type),
+            ? `${translateOr(resourceTypeLabelKey(resource.type), RESOURCE_DEFINITION_MAP[resource.type]?.label || resource.type)} · ${previewItem}`
+            : translateOr(resourceTypeLabelKey(resource.type), RESOURCE_DEFINITION_MAP[resource.type]?.label || resource.type),
         };
       });
       return (
@@ -711,7 +666,7 @@ export function FieldInput({
           value={value}
           options={options}
           disabled={disabled}
-          placeholder={field.required ? "必填" : "输入文本或选择多语言引用"}
+          placeholder={field.required ? t("common.required") : t("inspector.textInput")}
           onChange={onChange}
         />
       );
@@ -728,7 +683,7 @@ export function FieldInput({
             value={value}
             options={options}
             disabled={disabled}
-            placeholder={field.required ? "必填" : "输入或选择数据源"}
+            placeholder={field.required ? t("common.required") : t("inspector.dataSourceInput")}
             onChange={onChange}
           />
           {error ? <small className="field-error-inline">{error.message}</small> : null}
@@ -741,8 +696,8 @@ export function FieldInput({
       const noColors = colors.length === 0;
       return (
         <select id={id} value={value} disabled={disabled || noColors} onChange={(event) => onChange(event.target.value)}>
-          <option value="">{noColors ? "未配置颜色组表" : "所有配色方案"}</option>
-          {value && !colors.includes(value) ? <option value={value}>{value}（不在颜色组表中）</option> : null}
+          <option value="">{noColors ? t("inspector.noColorGroupTable") : t("inspector.allColorSchemes")}</option>
+          {value && !colors.includes(value) ? <option value={value}>{t("inspector.notInColorGroupTable", { value })}</option> : null}
           {colors.map((color) => <option key={color} value={color}>{color}</option>)}
         </select>
       );
@@ -759,7 +714,7 @@ export function FieldInput({
               type="button"
               className="child-jump-btn"
               onClick={() => navigateTo({ kind: "asset", path: normalizedPath })}
-              title={`跳转到文件 resources/${normalizedPath}`}
+              title={t("inspector.jumpToFile", { path: normalizedPath })}
             >
               <ArrowUpRight size={14} />
             </button>
@@ -768,7 +723,7 @@ export function FieldInput({
       );
     }
 
-    const placeholderText = customPlaceholder || (field.required ? "必填" : "未设置");
+    const placeholderText = customPlaceholder || (field.required ? t("common.required") : t("common.notSet"));
     const isColorTableField = field.key === "recolorTable" || field.key === "colorGroupTable";
     const parsedColors = isColorTableField
       ? value.split(",").map((c) => c.trim()).filter((c) => /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(c))
@@ -800,8 +755,8 @@ export function FieldInput({
           <button
             type="button"
             className="input-action-button"
-            title={`点击计算并填入尺寸（当前计算值: ${computableValue}）`}
-            aria-label="计算尺寸"
+            title={t("inspector.calculateSizeTooltip", { value: computableValue })}
+            aria-label={t("inspector.calculateSize")}
             disabled={disabled}
             onClick={() => onChange(String(computableValue))}
           >
@@ -812,8 +767,8 @@ export function FieldInput({
           <button
             type="button"
             className="input-action-button"
-            title="生成新表盘 ID"
-            aria-label="生成新表盘 ID"
+            title={t("inspector.generateId")}
+            aria-label={t("inspector.generateId")}
             disabled={disabled}
             onClick={() => onChange(generateWatchfaceId())}
           >
@@ -821,14 +776,14 @@ export function FieldInput({
           </button>
         ) : null}
         {parsedColors.length > 0 ? (
-          <div className="recolor-swatches-strip" role="group" aria-label="配色预览">
+          <div className="recolor-swatches-strip" role="group" aria-label={t("inspector.colorPreview")}>
             {parsedColors.map((color) => (
               <button
                 key={color}
                 type="button"
                 className={`recolor-swatch-chip${color.toLowerCase() === previewColor.toLowerCase() ? " is-active" : ""}`}
                 style={{ backgroundColor: color }}
-                title={`点击设为当前画布预览色: ${color}`}
+                title={t("inspector.setPreviewColor", { color })}
                 onClick={() => setPreviewColor(color)}
               >
                 <span className="recolor-swatch-chip-hex">{color}</span>
@@ -848,13 +803,13 @@ export function FieldInput({
     >
       <label className="field-row-label" htmlFor={id}>
         <span className="field-label-text">
-          {field.label}
+          {translateOr(field.labelKey, field.label)}
           {field.required ? <b className="field-required">*</b> : null}
         </span>
       </label>
       <div className="field-row-control">
         {input}
-        {disabled ? <small className="field-error-inline">当前设备定义不允许编辑此属性。</small> : null}
+        {disabled ? <small className="field-error-inline">{t("inspector.notEditable")}</small> : null}
       </div>
       {mousePos && helpText ? <MouseTooltip text={helpText} x={mousePos.x} y={mousePos.y} /> : null}
     </div>

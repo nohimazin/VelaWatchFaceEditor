@@ -87,14 +87,10 @@ import { CodeEditorDialog } from "./components/dialogs/CodeEditorDialog";
 import { LanguageSwitcher } from "./components/LanguageSwitcher";
 import { useTranslation } from "./i18n";
 import { withDiagnosticMessageKey } from "./core/diagnosticI18n";
+import { applyMetaDescription } from "./i18n/documentMeta";
 
 export function App() {
-  const { t, language, initialized } = useTranslation();
-  useEffect(() => {
-    if (typeof document !== "undefined") {
-      document.title = t("app.title");
-    }
-  }, [language, initialized, t]);
+  const { t, language } = useTranslation();
   const project = useEditorStore((state) => state.project);
   const parseDiagnostics = useEditorStore((state) => state.parseDiagnostics);
   const loadProject = useEditorStore((state) => state.loadProject);
@@ -237,8 +233,8 @@ export function App() {
           id: "directory-restore-error",
           severity: "warning",
           code: "directory-restore-error",
-          message: error instanceof Error ? `无法恢复上次项目：${error.message}` : "无法恢复上次项目",
-          location: "上次项目目录",
+          message: error instanceof Error ? t("file.cannotRestoreWithReason", { reason: error.message }) : t("file.cannotRestore"),
+          location: t("file.lastProjectDirectory"),
           messageParams: { detail: error instanceof Error ? error.message : "" },
         })]);
       })
@@ -267,7 +263,7 @@ export function App() {
   };
 
   const createNewProjectInDirectory = async (directory: FileSystemDirectoryHandle) => {
-    setLoadProgress({ phase: "scanning", message: "正在初始化新项目...", percent: 10 });
+    setLoadProgress({ phase: "scanning", message: t("file.initializingProject"), percent: 10 });
     try {
       const library = await readResourceLibrary(directory, {}, setLoadProgress);
       const newProject = createBlankProject(project.device, t("project.untitled"));
@@ -288,7 +284,7 @@ export function App() {
     event.target.value = "";
     if (!files || files.length === 0) return;
     try {
-      setLoadProgress({ phase: "scanning", message: "正在读取虚拟目录...", percent: 10 });
+      setLoadProgress({ phase: "scanning", message: t("file.readingVirtual"), percent: 10 });
       const virtualEntries = parseWebkitDirectoryFileList(files);
       const result = await importProjectVirtualFiles(virtualEntries, project.device, setLoadProgress);
       if (result.blocked || !result.project) {
@@ -304,8 +300,8 @@ export function App() {
         id: createId("directory"),
         severity: "error",
         code: "directory-open-error",
-        message: error instanceof Error ? error.message : "无法解析所选目录文件",
-        location: "虚拟文件系统",
+        message: error instanceof Error ? error.message : t("file.cannotParseSelection"),
+        location: t("file.virtualFileSystem"),
         messageParams: { detail: error instanceof Error ? error.message : "" },
       })]);
     } finally {
@@ -325,9 +321,9 @@ export function App() {
           id: createId("directory"),
           severity: "error",
           code: "directory-open-error",
-          message: error instanceof Error ? error.message : "无法打开系统目录",
+          message: error instanceof Error ? error.message : t("file.cannotOpenSystem"),
           messageParams: { detail: error instanceof Error ? error.message : "" },
-          location: "系统对话框",
+          location: t("file.systemDialog"),
         })]);
         return;
       }
@@ -340,9 +336,9 @@ export function App() {
           id: createId("directory"),
           severity: "error",
           code: "directory-open-error",
-          message: error instanceof Error ? error.message : "无法打开目录",
+          message: error instanceof Error ? error.message : t("file.cannotOpen"),
           messageParams: { detail: error instanceof Error ? error.message : "" },
-          location: "目录选择",
+          location: t("file.directorySelection"),
         })]);
         return;
       }
@@ -352,7 +348,7 @@ export function App() {
     }
 
     try {
-      setLoadProgress({ phase: "scanning", message: "正在检验目录文件...", percent: 10 });
+      setLoadProgress({ phase: "scanning", message: t("file.checkingDirectory"), percent: 10 });
       const filesPresent = await hasProjectFiles(directory);
       if (!filesPresent) {
         if (!await confirmCreateNewProject(directory)) {
@@ -379,9 +375,9 @@ export function App() {
         id: createId("directory"),
         severity: "error",
         code: "directory-open-error",
-        message: error instanceof Error ? error.message : "无法打开目录",
+        message: error instanceof Error ? error.message : t("file.cannotOpen"),
         messageParams: { detail: error instanceof Error ? error.message : "" },
-        location: "目录选择",
+        location: t("file.directorySelection"),
       })]);
     } finally {
       setLoadProgress(null);
@@ -390,14 +386,14 @@ export function App() {
 
   const openRecentProject = async (recentProject: RecentProjectDirectory) => {
     try {
-      setLoadProgress({ phase: "scanning", message: `正在获取目录权限...`, percent: 5 });
+      setLoadProgress({ phase: "scanning", message: t("file.readingPermission"), percent: 5 });
       const granted = await requestProjectDirectoryPermission(recentProject.directory);
       if (!granted) {
         setDirectoryDiagnostics([withDiagnosticMessageKey({
           id: createId("directory"),
           severity: "warning",
           code: "directory-permission-denied",
-          message: "未获得项目目录读写权限",
+          message: t("file.permissionDenied"),
           location: recentProject.directory.name,
         })]);
         return;
@@ -423,7 +419,7 @@ export function App() {
         id: createId("directory"),
         severity: "error",
         code: "directory-resume-error",
-        message: error instanceof Error ? error.message : "无法继续使用上次项目目录",
+        message: error instanceof Error ? error.message : t("file.cannotResume"),
         messageParams: { detail: error instanceof Error ? error.message : "" },
         location: recentProject.directory.name,
       })]);
@@ -486,7 +482,9 @@ export function App() {
       if (isVirtualProject) {
         void dialogManager.alert({
           title: "内存项目提示",
+          titleKey: "dialog.virtualMemoryHintTitle",
           message: "当前在 Safari/Firefox 虚拟内存模式下编辑。您可以直接使用右上角的“打包”功能编译导出完整的表盘安装包！",
+          messageKey: "dialog.virtualMemoryHintMessage",
           type: "info",
         });
       }
@@ -510,7 +508,7 @@ export function App() {
 
     let target = currentProject;
     if (missingThemes.length > 0) {
-      const themeNames = missingThemes.map((t) => t.attrs.name || "未命名主题").join("、");
+      const themeNames = missingThemes.map((theme) => theme.attrs.name || t("inspector.unnamedTheme")).join("、");
       const ok = await dialogManager.confirm({
         title: "缺少表盘预览图",
         titleKey: "dialog.missingThemePreviewTitle",
@@ -552,6 +550,9 @@ export function App() {
       void dialogManager.alert({
         title: "保存失败",
         message: error instanceof Error ? error.message : "保存项目时发生未知错误",
+        titleKey: "dialog.saveProjectFailedTitle",
+        messageKey: error instanceof Error ? "dialog.errorDetails" : "dialog.saveProjectUnknownError",
+        messageParams: error instanceof Error ? { detail: error.message } : undefined,
         type: "error",
       });
     } finally {
@@ -574,14 +575,15 @@ export function App() {
   const hasActiveProject = Boolean(projectDirectory || isVirtualProject);
 
   useEffect(() => {
-    const baseTitle = `Vela 表盘编辑器 v${PROJECT_EDITOR_VERSION}`;
-    if (!hasActiveProject) {
-      document.title = baseTitle;
-      return;
-    }
-    const projectName = project.description.name || watchfaceDisplayName(project);
-    document.title = `${projectName} · ${baseTitle}`;
-  }, [hasActiveProject, project]);
+    const baseTitle = t("app.titleWithVersion", { version: PROJECT_EDITOR_VERSION });
+    document.title = hasActiveProject
+      ? t("app.titleWithProject", {
+          name: project.description.name || watchfaceDisplayName(project),
+          title: baseTitle,
+        })
+      : baseTitle;
+    applyMetaDescription(t("app.metaDescription"));
+  }, [hasActiveProject, project, language, t]);
 
   useKeyboardShortcuts({
     onSave: () => {
@@ -656,7 +658,10 @@ export function App() {
             className={`topbar-project-capsule${isProjectSelected ? " is-active" : ""}`}
             onClick={() => setSelection({ kind: "project" })}
             aria-pressed={isProjectSelected}
-            title={`${project.description.name || watchfaceDisplayName(project)} · ${getDeviceProfile(project.device).label}，点击编辑项目属性`}
+            title={t("app.projectMeta", {
+              name: project.description.name || watchfaceDisplayName(project),
+              device: getDeviceProfile(project.device).label,
+            })}
           >
             <span className="capsule-preview-thumb" aria-hidden="true">
               {firstThemePreviewUrl ? (
@@ -681,10 +686,10 @@ export function App() {
             type="button"
             className="topbar-xml-btn"
             onClick={openXmlEditor}
-            title="查看与编辑 manifest.xml 源码"
+            title={t("app.editXmlTooltip")}
           >
             <FileCode2 size={14} />
-            <span>编辑XML</span>
+            <span>{t("app.editXml")}</span>
           </button>
 
           <button
@@ -692,10 +697,10 @@ export function App() {
             className={`topbar-save-btn${!clean ? " is-dirty" : ""}`}
             disabled={saving || clean}
             onClick={saveProject}
-            title={saving ? "正在保存项目" : clean ? "所有修改均已保存 (Ctrl+S)" : "有未保存修改，点击保存项目 (Ctrl+S)"}
+            title={saving ? t("app.saveStatusSaving") : clean ? t("app.saveStatusSaved") : t("app.saveStatusDirty")}
           >
             {saving ? <Loader2 size={14} className="spin" /> : <Save size={14} />}
-            <span>{saving ? "保存中" : "保存项目"}</span>
+            <span>{saving ? t("app.saveStatusSaving") : t("app.saveProject")}</span>
           </button>
 
           <div className="topbar-divider" />
@@ -707,16 +712,16 @@ export function App() {
             onClick={handleBuild}
             title={
               errorCount > 0
-                ? "项目存在阻断错误，无法编译。请先查看右侧诊断并修复"
+                ? t("app.compileBlocked")
                 : !clean
-                ? "当前有未保存修改，必须手动保存项目后方可编译"
+                ? t("app.compileUnsaved")
                 : saving
-                ? "正在保存项目，请稍候"
-                : "打开编译打包面板"
+                ? t("app.compileSaving")
+                : t("app.compileTooltip")
             }
           >
             <Code2 size={14} />
-            <span>编译BIN</span>
+            <span>{t("app.compile")}</span>
           </button>
 
           <div className="topbar-divider" />
@@ -726,23 +731,23 @@ export function App() {
             className="topbar-close-btn"
             disabled={saving}
             onClick={closeProject}
-            title="关闭当前项目"
+            title={t("app.closeProject")}
           >
             <FolderX size={14} />
-            <span>关闭项目</span>
+            <span>{t("app.closeProject")}</span>
           </button>
         </div>
 
         {/* 中间：撤销与重做 */}
         <div className="topbar-center">
-          <div className="topbar-history-capsule" role="group" aria-label="历史操作">
+          <div className="topbar-history-capsule" role="group" aria-label={t("app.history")}>
             <button
               type="button"
               className="history-btn"
               disabled={history.length === 0}
               onClick={undo}
-              title="撤销 (Ctrl+Z)"
-              aria-label="撤销"
+              title={t("tooltip.ctrlUndo")}
+              aria-label={t("common.undo")}
             >
               <Undo2 size={16} />
             </button>
@@ -752,8 +757,8 @@ export function App() {
               className="history-btn"
               disabled={future.length === 0}
               onClick={redo}
-              title="重做 (Ctrl+Y)"
-              aria-label="重做"
+              title={t("tooltip.ctrlRedo")}
+              aria-label={t("common.redo")}
             >
               <Redo2 size={16} />
             </button>
@@ -766,10 +771,10 @@ export function App() {
             type="button"
             className="topbar-deploy-btn"
             onClick={() => setDeployOpen(true)}
-            title="打开模拟器部署面板（将编译生成的 resource.bin 推送到手表模拟器）"
+            title={t("app.deployTooltip")}
           >
             <Smartphone size={14} />
-            <span>部署到模拟器</span>
+            <span>{t("app.deploy")}</span>
           </button>
 
           <div className="topbar-divider" />
@@ -782,10 +787,10 @@ export function App() {
             className={`topbar-metrics-btn${metricsOpen || overrideCount > 0 ? " is-active" : ""}`}
             onClick={() => setMetricsOpen((prev) => !prev)}
             aria-expanded={metricsOpen}
-            title={overrideCount > 0 ? `模拟数据 (已自定义 ${overrideCount} 项)` : "统一编辑模拟数据"}
+            title={overrideCount > 0 ? t("app.metricsCustomized", { count: overrideCount }) : t("app.metricsTooltip")}
           >
             <Activity size={14} className="metrics-icon" />
-            <span>模拟数据</span>
+            <span>{t("app.metrics")}</span>
             {overrideCount > 0 ? <span className="topbar-metrics-badge">{overrideCount}</span> : null}
           </button>
 
@@ -797,16 +802,16 @@ export function App() {
             aria-expanded={diagnosticsOpen}
             title={
               diagnosticsOpen
-                ? "关闭项目诊断"
+                ? t("app.diagnosticsClose")
                 : errorCount > 0
-                ? `发现 ${errorCount} 个阻断错误，点击查看并修复`
+                ? t("app.diagnosticsErrors", { count: errorCount })
                 : warningCount > 0
-                ? `发现 ${warningCount} 个潜在警告，点击查看`
-                : "项目质量良好，点击查看诊断详情"
+                ? t("app.diagnosticsWarnings", { count: warningCount })
+                : t("app.diagnosticsGood")
             }
           >
             {errorCount ? <AlertTriangle size={13} /> : <ShieldCheck size={13} />}
-            <span>{errorCount ? `${errorCount} 错误` : warningCount ? `${warningCount} 警告` : "良好"}</span>
+            <span>{errorCount ? t("app.diagnosticsErrorCount", { count: errorCount }) : warningCount ? t("app.diagnosticsWarningCount", { count: warningCount }) : t("app.diagnosticsGoodShort")}</span>
           </button>
         </div>
       </header>
@@ -819,9 +824,9 @@ export function App() {
         } as React.CSSProperties}
       >
         <Sidebar projectDirectory={projectDirectory} />
-        <div className="sidebar-resizer" onPointerDown={startSidebarResize} title="拖动调整左侧栏宽度" />
+        <div className="sidebar-resizer" onPointerDown={startSidebarResize} title={t("app.resizeSidebar")} />
         <CanvasStage projectDirectory={projectDirectory} />
-        <div className="inspector-resizer" onPointerDown={startInspectorResize} title="拖动调整属性栏宽度" />
+        <div className="inspector-resizer" onPointerDown={startInspectorResize} title={t("app.resizeInspector")} />
         <Inspector projectDirectory={projectDirectory} />
       </main>
 
@@ -856,7 +861,7 @@ export function App() {
               const result = parseManifest(newContent, project.device, project.assets);
               if (result.blocked || !result.project) {
                 setXmlDiagnostics(result.diagnostics);
-                const firstError = result.diagnostics.find((d) => d.severity === "error")?.message || "XML 解析失败，请检查语法";
+                const firstError = result.diagnostics.find((d) => d.severity === "error")?.message || t("app.xmlParseFailed");
                 throw new Error(firstError);
               }
               result.project.description = { ...project.description };

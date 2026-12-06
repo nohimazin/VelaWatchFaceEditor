@@ -21,6 +21,7 @@ import {
   TextView,
 } from "./renderers/TextAndNumberRenderer";
 import { WidgetRenderer } from "./renderers/WidgetRenderer";
+import { useTranslation } from "../i18n";
 
 import type { WatchfaceResource } from "../core/model";
 
@@ -45,7 +46,8 @@ export function ResourceRenderer({
   depth = 0,
   frameIndex,
 }: ResourceRendererProps): ReactNode {
-  if (depth > 8) return <Placeholder label="嵌套过深" />;
+  const { t } = useTranslation();
+  if (depth > 8) return <Placeholder label={t("resource.nestedTooDeep")} />;
   const resource = propResource ?? (resourceName ? findResource(project, resourceName, preview.color) : undefined);
   if (!resource) return <Placeholder label={`@${resourceName ?? ""}`} />;
   if (!resourceVisibleInPreview(resource, now, preview)) return null;
@@ -70,7 +72,7 @@ export function ResourceRenderer({
 
     case "Sprite": {
       const array = findResource(project, refName(resource.attrs.ref), preview.color);
-      if (!array || array.type !== "ImageArray") return <Placeholder label="动画序列未设置" />;
+      if (!array || array.type !== "ImageArray") return <Placeholder label={t("resource.animationNotSet")} />;
       content = (
         <ArrayFrame
           project={project}
@@ -195,7 +197,7 @@ export function ResourceRenderer({
         <Placeholder
           label={
             resource.attrs.appWidgetID ||
-            (resource.attrs.type === "dualTime" ? "双时区组件（设备预览）" : "空槽位")
+            (resource.attrs.type === "dualTime" ? t("resource.dualTimezone") : t("resource.emptySlot"))
           }
         />
       );
@@ -215,7 +217,7 @@ export function ResourceRenderer({
       break;
 
     case "File":
-      content = <Placeholder label="文件资源" />;
+      content = <Placeholder label={t("resource.fileResource")} />;
       break;
   }
 

@@ -116,6 +116,52 @@ describe("ModalDialogHost translated options", () => {
     await expect(alertPromise).resolves.toBeUndefined();
   });
 
+  it("keeps string shorthand APIs and confirm danger/true results working", async () => {
+    const confirmPromise = openConfirm("legacy string confirm");
+    renderHost();
+    expect(container.textContent).toContain("legacy string confirm");
+    clickButton("取消");
+    await expect(confirmPromise).resolves.toBe(false);
+
+    const dangerPromise = openConfirm({ message: "danger confirm", danger: true });
+    renderHost();
+    expect(container.querySelector(".app-dialog-card")?.classList.contains("is-danger")).toBe(true);
+    clickButton("确定");
+    await expect(dangerPromise).resolves.toBe(true);
+
+    const promptPromise = openPrompt("legacy string prompt");
+    renderHost();
+    setInputValue("submitted value");
+    clickButton("确定");
+    await expect(promptPromise).resolves.toBe("submitted value");
+
+    const alertPromise = openAlert("legacy string alert");
+    renderHost();
+    expect(container.textContent).toContain("legacy string alert");
+    clickButton("我知道了");
+    await expect(alertPromise).resolves.toBeUndefined();
+  });
+
+  it("keeps cancel results through Escape and the close control", async () => {
+    const confirmPromise = openConfirm({ message: "confirm" });
+    renderHost();
+    act(() => container.querySelector('[role="dialog"]')?.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })));
+    await expect(confirmPromise).resolves.toBe(false);
+
+    const promptPromise = openPrompt({ message: "prompt", defaultValue: "current" });
+    renderHost();
+    setInputValue("retained until close");
+    const closeButton = container.querySelector<HTMLButtonElement>(".app-dialog-close-btn");
+    expect(closeButton).not.toBeNull();
+    act(() => closeButton?.dispatchEvent(new MouseEvent("click", { bubbles: true })));
+    await expect(promptPromise).resolves.toBeNull();
+
+    const alertPromise = openAlert({ message: "alert" });
+    renderHost();
+    act(() => container.querySelector('[role="dialog"]')?.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })));
+    await expect(alertPromise).resolves.toBeUndefined();
+  });
+
   it("translates confirm and cancel button keys when language changes", async () => {
     const promise = openConfirm({
       message: "body",
@@ -200,6 +246,18 @@ describe("ModalDialogHost translated options", () => {
 
   it("uses fallback strings for missing keys and treats an empty translation as valid", async () => {
     const missingKey = "common.__missing_dialog_key__" as TranslationKey;
+    const fallbackPromise = openConfirm({
+      title: "legacy title fallback",
+      titleKey: missingKey,
+      message: "legacy message fallback",
+      messageKey: missingKey,
+    });
+    renderHost();
+    expect(container.querySelector("h3")?.textContent).toBe("legacy title fallback");
+    expect(container.querySelector(".app-dialog-message")?.textContent).toBe("legacy message fallback");
+    clickButton("取消");
+    await expect(fallbackPromise).resolves.toBe(false);
+
     const promise = openConfirm({
       message: "body",
       confirmText: "legacy fallback",
@@ -230,6 +288,17 @@ describe("ModalDialogHost translated options", () => {
     expect(container.textContent).toContain("validation fallback");
     clickButton("取消");
     await expect(validationPromise).resolves.toBeNull();
+
+    const emptyValidationPromise = openPrompt({
+      message: "prompt",
+      validate: () => ({ messageKey: "common.emptyText", fallback: "must not be used" }),
+    });
+    renderHost();
+    clickButton("确定");
+    expect(container.querySelector(".app-dialog-field-error")).toBeNull();
+    expect(container.textContent).not.toContain("must not be used");
+    clickButton("取消");
+    await expect(emptyValidationPromise).resolves.toBeNull();
   });
 
   it("keeps translated title/message params and prompt input live while language changes", async () => {

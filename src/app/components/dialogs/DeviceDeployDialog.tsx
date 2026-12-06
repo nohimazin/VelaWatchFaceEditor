@@ -21,7 +21,17 @@ import {
 } from "../../core/adb";
 import { watchfaceDisplayName } from "../../core/model";
 import { getResourceBinFile, readResourceBinBytes } from "../../core/compiler/storage";
-import { joinNativePath } from "../../core/nativeFileSystem";
+import { isTauriApp, joinNativePath } from "../../core/nativeFileSystem";
+import { useTranslation, type TranslationKey } from "../../i18n";
+
+type DeployLogEntry =
+  | { key: TranslationKey; params?: Record<string, string | number | boolean> }
+  | { text: string };
+
+type DeployStatusEntry = {
+  key: TranslationKey;
+  params?: Record<string, string | number | boolean>;
+};
 
 interface DeviceDeployDialogProps {
   open: boolean;
@@ -38,10 +48,11 @@ export function DeviceDeployDialog({
   binBytes,
   defaultWatchfaceId,
 }: DeviceDeployDialogProps) {
+  const { t } = useTranslation();
   const project = useEditorStore((state) => state.project);
 
   // 表盘名称（展示用）
-  const watchfaceName = watchfaceDisplayName(project) || project.watchface.name || project.description.name || "未命名表盘";
+  const watchfaceName = watchfaceDisplayName(project) || project.watchface.name || project.description.name || t("project.untitled");
 
   // 表盘 ID（手环内部目录命名用，优先从 manifest.xml 的 watchface.id 读取，其次 description.xml 的 pkgName，其次目录名）
   const resolveWatchfaceId = () =>
@@ -70,8 +81,8 @@ export function DeviceDeployDialog({
 
   // 执行阶段与日志
   const [deploying, setDeploying] = useState(false);
-  const [statusMessage, setStatusMessage] = useState<string>("");
-  const [logs, setLogs] = useState<string[]>([]);
+  const [statusMessage, setStatusMessage] = useState<DeployStatusEntry | null>(null);
+  const [logs, setLogs] = useState<DeployLogEntry[]>([]);
   const [deploySuccess, setDeploySuccess] = useState<boolean | null>(null);
 
   const logEndRef = useRef<HTMLDivElement>(null);
@@ -156,7 +167,7 @@ export function DeviceDeployDialog({
       void checkBinStatus();
       setDeploySuccess(null);
       setLogs([]);
-      setStatusMessage("");
+      setStatusMessage(null);
       setWatchfaceId(resolveWatchfaceId());
     }
   }, [open, directory, binBytes, defaultWatchfaceId, project.watchface.id, project.description.pkgName]);
@@ -164,23 +175,24 @@ export function DeviceDeployDialog({
   if (!open) return null;
 
   const hasBin = Boolean(binFileInfo || binBytes);
+  const statusText = statusMessage ? t(statusMessage.key, statusMessage.params) : "";
 
   const handleStartDeploy = async () => {
     const targetId = watchfaceId.trim();
     if (!targetId) {
-      setStatusMessage("错误：请输入表盘ID");
+      setStatusMessage({ key: "deploy.idRequired" });
       return;
     }
 
     if (!hasBin) {
-      setStatusMessage("错误：未找到可部署的 resource.bin");
+      setStatusMessage({ key: "deploy.noBin" });
       return;
     }
 
     setDeploying(true);
     setDeploySuccess(null);
-    setLogs([`>>> 开始部署表盘到模拟器: 表盘ID【${targetId}】...`]);
-    setStatusMessage("正在准备 resource.bin 数据...");
+    setLogs([{ key: "deploy.start", params: { id: targetId } }]);
+    setStatusMessage({ key: "deploy.preparing" });
 
     try {
       let finalBytes: number[] | null = null;
@@ -193,23 +205,23 @@ export function DeviceDeployDialog({
       } else if (directory) {
         const rawBytes = await readResourceBinBytes(directory);
         if (!rawBytes) {
-          throw new Error("未能读取到项目中的 resource.bin，请重新确认文件是否存在");
+          throw new Error(t("deploy.cannotReadBin"));
         }
         finalBytes = Array.from(rawBytes);
       } else {
-        throw new Error("未找到可用的 resource.bin");
+        throw new Error(t("deploy.noAvailableBin"));
       }
 
       setLogs((prev) => [
         ...prev,
         finalPath
-          ? `读取到物理文件: ${finalPath} (${(binFileInfo?.size ?? 0).toLocaleString()} 字节)`
-          : `加载二进制流: ${finalBytes!.length.toLocaleString()} 字节`,
-        `目标模拟器: ${selectedDevice || "默认模拟器"}`,
-        `安装路径: /data/app/watchface/market/${targetId}/resource.bin`,
+          ? { key: "deploy.readPhysical", params: { path: finalPath, size: (binFileInfo?.size ?? 0).toLocaleString() } }
+          : { key: "deploy.loadBinary", params: { size: finalBytes!.length.toLocaleString() } },
+        { key: "deploy.targetEmulator", params: { name: selectedDevice || t("deploy.defaultEmulator") } },
+        { key: "deploy.installPath", params: { path: `/data/app/watchface/market/${targetId}/resource.bin` } },
       ]);
 
-      setStatusMessage("正在推送 resource.bin 并同步模拟器状态...");
+      setStatusMessage({ key: "deploy.pushing" });
 
       const res = await deployWatchfaceToDevice({
         deviceId: selectedDevice || null,
@@ -221,20 +233,24 @@ export function DeviceDeployDialog({
         reboot: true,
       });
 
-      setLogs((prev) => [...prev, ...res.logs]);
+      setLogs((prev) => [...prev, ...res.logs.map((text) => ({ text }))]);
 
       if (res.success) {
         setDeploySuccess(true);
-        setStatusMessage("部署成功！模拟器已自动重启生效。");
+        setStatusMessage({ key: "deploy.success" });
       } else {
         setDeploySuccess(false);
-        setStatusMessage(`部署失败: ${res.error || "执行出错"}`);
+        setStatusMessage(
+          res.error
+            ? { key: "deploy.failed", params: { reason: res.error } }
+            : { key: "deploy.deployFailedFooter" },
+        );
       }
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
-      setLogs((prev) => [...prev, `❌ 部署异常: ${msg}`]);
+      setLogs((prev) => [...prev, { key: "deploy.deployExceptionLog", params: { message: msg } }]);
       setDeploySuccess(false);
-      setStatusMessage(`异常: ${msg}`);
+      setStatusMessage({ key: "deploy.statusException", params: { message: msg } });
     } finally {
       setDeploying(false);
     }
@@ -252,14 +268,14 @@ export function DeviceDeployDialog({
         <header className="modal-header">
           <div className="modal-header-title-wrap">
             <Smartphone size={18} className="device-deploy-icon" />
-            <h2>部署表盘</h2>
+            <h2>{t("deploy.title")}</h2>
           </div>
           <button
             type="button"
             className="icon-button"
             onClick={onClose}
             disabled={deploying}
-            aria-label="关闭"
+            aria-label={t("common.close")}
           >
             <X size={18} />
           </button>
@@ -273,7 +289,7 @@ export function DeviceDeployDialog({
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "12px" }}>
               <div>
                 <label style={{ fontSize: "12px", fontWeight: 600, color: "#4b5563", marginBottom: "4px", display: "block" }}>
-                  表盘名称
+                  {t("deploy.watchfaceName")}
                 </label>
                 <div
                   style={{
@@ -298,14 +314,14 @@ export function DeviceDeployDialog({
 
               <div>
                 <label style={{ fontSize: "12px", fontWeight: 600, color: "#4b5563", marginBottom: "4px", display: "block" }}>
-                  表盘ID <span style={{ fontWeight: 400, color: "#6b7280" }}>(安装目录标识)</span>
+                  {t("deploy.idLabel")}
                 </label>
                 <input
                   type="text"
                   value={watchfaceId}
                   onChange={(e) => setWatchfaceId(e.target.value)}
                   disabled={deploying}
-                  placeholder="例如: test2"
+                  placeholder={t("deploy.idPlaceholder")}
                   style={{
                     width: "100%",
                     height: "34px",
@@ -321,7 +337,7 @@ export function DeviceDeployDialog({
             </div>
 
             <div style={{ fontSize: "11px", color: "#6b7280", marginTop: "-2px" }}>
-              模拟器安装路径: <code>/data/app/watchface/market/{watchfaceId || "..."}/resource.bin</code>
+              {t("deploy.installPathLabel")} <code>/data/app/watchface/market/{watchfaceId || "..."}/resource.bin</code>
             </div>
 
             {/* resource.bin 状态检测 */}
@@ -348,19 +364,18 @@ export function DeviceDeployDialog({
 
               <div style={{ flex: 1 }}>
                 {checkingBin ? (
-                  <span>正在检查项目中的 resource.bin...</span>
+                  <span>{t("deploy.checkingBin")}</span>
                 ) : hasBin ? (
                   <span>
-                    <strong>已就绪：</strong>已检测到待部署的 <code>resource.bin</code>
+                    <strong>{t("deploy.readyPrefix")}</strong>{t("deploy.ready")} <code>resource.bin</code>
                     {binFileInfo?.size ? ` (${(binFileInfo.size / 1024).toFixed(1)} KB)` : ""}
                     {binFileInfo?.lastModified
-                      ? ` · 修改时间: ${new Date(binFileInfo.lastModified).toLocaleTimeString()}`
+                      ? ` · ${t("deploy.modifiedTimeLabel")} ${new Date(binFileInfo.lastModified).toLocaleTimeString()}`
                       : ""}
                   </span>
                 ) : (
                   <span>
-                    <strong>未找到 resource.bin：</strong>部署仅负责将现有 bin
-                    推送到模拟器，不自动编译。请先在顶栏点击<strong>【编译BIN】</strong>生成后再执行部署。
+                    <strong>{t("deploy.notFound")}</strong>{t("deploy.compileFirst")}
                   </span>
                 )}
               </div>
@@ -372,7 +387,7 @@ export function DeviceDeployDialog({
                 disabled={checkingBin || deploying}
                 onClick={() => void checkBinStatus()}
               >
-                刷新文件
+                {t("deploy.refreshFile")}
               </button>
             </div>
           </div>
@@ -405,10 +420,14 @@ export function DeviceDeployDialog({
                 )}
                 <span style={{ color: envStatus?.available ? "#276b5d" : "#92400e" }}>
                   {checkingEnv
-                    ? "正在检测系统 ADB 环境..."
+                    ? t("deploy.checkingAdb")
                     : envStatus?.available
-                    ? `ADB 环境就绪: ${envStatus.version?.split("\n")[0] || "已连接"}`
-                    : `ADB 未就绪: ${envStatus?.error || "请确保 adb 已在系统环境变量 PATH 中"}`}
+                    ? t("deploy.adbReady", { version: envStatus.version?.split("\n")[0] || t("deploy.adbConnected") })
+                    : t("deploy.adbNotReady", {
+                        reason: !isTauriApp()
+                          ? t("error.adbBrowser")
+                          : envStatus?.error || t("deploy.adbPathHint"),
+                      })}
                 </span>
               </div>
               <button
@@ -418,13 +437,13 @@ export function DeviceDeployDialog({
                 disabled={checkingEnv || deploying}
                 onClick={() => void initEnvironment()}
               >
-                重新检测
+                {t("deploy.recheck")}
               </button>
             </div>
 
             {/* 2. 目标模拟器选择与刷新 */}
             <div style={{ display: "grid", gridTemplateColumns: "80px 1fr auto", gap: "10px", alignItems: "center" }}>
-              <label style={{ fontSize: "12px", fontWeight: 600, color: "#4b5563" }}>目标模拟器</label>
+              <label style={{ fontSize: "12px", fontWeight: 600, color: "#4b5563" }}>{t("deploy.targetEmulatorLabel")}</label>
               <select
                 style={{
                   height: "34px",
@@ -439,11 +458,11 @@ export function DeviceDeployDialog({
                 disabled={loadingDevices || deploying || devices.length === 0}
               >
                 {devices.length === 0 ? (
-                  <option value="">(未检测到正在运行的手表模拟器)</option>
+                  <option value="">{t("deploy.noEmulator")}</option>
                 ) : (
                   devices.map((d) => (
                     <option key={d.id} value={d.id}>
-                      模拟器实例 {d.id} ({d.state})
+                      {t("deploy.deviceInstance", { id: d.id, state: d.state })}
                     </option>
                   ))
                 )}
@@ -454,10 +473,10 @@ export function DeviceDeployDialog({
                 style={{ height: "34px", padding: "0 10px", display: "flex", alignItems: "center", gap: "4px" }}
                 disabled={loadingDevices || deploying}
                 onClick={() => void refreshDevices()}
-                title="刷新模拟器列表"
+                title={t("deploy.refreshEmulators")}
               >
                 <RefreshCw size={14} className={loadingDevices ? "spin" : ""} />
-                <span>刷新模拟器</span>
+                <span>{t("deploy.refresh")}</span>
               </button>
             </div>
           </div>
@@ -479,9 +498,9 @@ export function DeviceDeployDialog({
             >
               <div style={{ display: "flex", alignItems: "center", gap: "4px" }}>
                 <Terminal size={14} />
-                <span>部署控制台</span>
+                <span>{t("deploy.console")}</span>
               </div>
-              {statusMessage && (
+              {statusText && (
                 <span
                   style={{
                     fontSize: "11px",
@@ -493,7 +512,7 @@ export function DeviceDeployDialog({
                         : "#2563eb",
                   }}
                 >
-                  {statusMessage}
+                  {statusText}
                 </span>
               )}
             </div>
@@ -511,24 +530,27 @@ export function DeviceDeployDialog({
               }}
             >
               {logs.length === 0 ? (
-                <span style={{ color: "#6b7280" }}>等待触发部署...</span>
+                <span style={{ color: "#6b7280" }}>{t("deploy.waiting")}</span>
               ) : (
-                logs.map((log, idx) => (
-                  <div
-                    key={idx}
-                    style={{
-                      color:
-                        log.includes("❌") || log.includes("失败") || log.includes("错误")
-                          ? "#f87171"
-                          : log.includes("成功") || log.includes("✔") || log.includes("✅")
-                          ? "#34d399"
-                          : "#e5e7eb",
-                      wordBreak: "break-all",
-                    }}
-                  >
-                    {log}
-                  </div>
-                ))
+                logs.map((log, idx) => {
+                  const text = "text" in log ? log.text : t(log.key, log.params);
+                  return (
+                    <div
+                      key={idx}
+                      style={{
+                        color:
+                          text.includes("❌") || text.includes("失败") || text.includes("错误")
+                            ? "#f87171"
+                            : text.includes("成功") || text.includes("✔") || text.includes("✅")
+                            ? "#34d399"
+                            : "#e5e7eb",
+                        wordBreak: "break-all",
+                      }}
+                    >
+                      {text}
+                    </div>
+                  );
+                })
               )}
               <div ref={logEndRef} />
             </div>
@@ -549,12 +571,12 @@ export function DeviceDeployDialog({
           <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
             {deploySuccess === true && (
               <span style={{ color: "#059669", fontSize: "12px", display: "flex", alignItems: "center", gap: "4px" }}>
-                <CheckCircle2 size={16} /> 部署成功，模拟器已重启
+                <CheckCircle2 size={16} /> {t("deploy.deploySuccessFooter")}
               </span>
             )}
             {deploySuccess === false && (
               <span style={{ color: "#dc2626", fontSize: "12px", display: "flex", alignItems: "center", gap: "4px" }}>
-                <XCircle size={16} /> 部署失败，请查看控制台日志
+                <XCircle size={16} /> {t("deploy.deployFailedFooter")}
               </span>
             )}
           </div>
@@ -565,7 +587,7 @@ export function DeviceDeployDialog({
               onClick={onClose}
               disabled={deploying}
             >
-              关闭
+              {t("deploy.close")}
             </button>
             <button
               type="button"
@@ -580,10 +602,10 @@ export function DeviceDeployDialog({
                 color: "#ffffff",
                 cursor: !hasBin ? "not-allowed" : "pointer",
               }}
-              title={!hasBin ? "请先点击【编译BIN】生成 resource.bin 后再部署" : "推送到模拟器并生效"}
+              title={!hasBin ? t("deploy.compileFirst") : t("deploy.pushAndApply")}
             >
               {deploying ? <Loader2 size={14} className="spin" /> : <Play size={14} />}
-              <span>{deploying ? "正在部署..." : "开始部署到模拟器"}</span>
+              <span>{deploying ? t("deploy.deploying") : t("deploy.startDeploy")}</span>
             </button>
           </div>
         </footer>

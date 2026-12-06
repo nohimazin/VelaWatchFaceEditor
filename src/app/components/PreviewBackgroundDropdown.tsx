@@ -2,20 +2,23 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Check, ChevronDown } from "lucide-react";
 import { useEditorStore, type PreviewBackground } from "../store/editorStore";
+import { useTranslation, type TranslationKey } from "../i18n";
 
 export interface PreviewBackgroundOption {
   key: PreviewBackground;
   label: string;
+  labelKey: TranslationKey;
 }
 
 export const PREVIEW_BG_OPTIONS: PreviewBackgroundOption[] = [
-  { key: "light-checker", label: "浅色棋盘格" },
-  { key: "dark-checker", label: "深色棋盘格" },
-  { key: "black", label: "黑色" },
-  { key: "white", label: "白色" },
+  { key: "light-checker", label: "浅色棋盘格", labelKey: "settings.previewBackgroundLightChecker" },
+  { key: "dark-checker", label: "深色棋盘格", labelKey: "settings.previewBackgroundDarkChecker" },
+  { key: "black", label: "黑色", labelKey: "settings.previewBackgroundBlack" },
+  { key: "white", label: "白色", labelKey: "settings.previewBackgroundWhite" },
 ];
 
 export function PreviewBackgroundDropdown() {
+  const { t } = useTranslation();
   const previewBackground = useEditorStore((state) => state.previewBackground);
   const setPreviewBackground = useEditorStore((state) => state.setPreviewBackground);
   const [isOpen, setIsOpen] = useState(false);
@@ -85,12 +88,12 @@ export function PreviewBackgroundDropdown() {
         type="button"
         className={`preview-bg-dropdown-btn${isOpen ? " is-open" : ""}`}
         onClick={() => setIsOpen((prev) => !prev)}
-        title="切换图片预览底色（不影响主画布）"
+        title={t("settings.previewBackgroundTooltip")}
         aria-expanded={isOpen}
         aria-haspopup="listbox"
       >
         <span className={`preview-bg-indicator is-${currentOption.key}`} aria-hidden="true" />
-        <span className="preview-bg-btn-label">预览背景</span>
+        <span className="preview-bg-btn-label">{t("settings.previewBackground")}</span>
         <ChevronDown size={13} className={`preview-bg-chevron${isOpen ? " is-open" : ""}`} />
       </button>
 
@@ -100,7 +103,7 @@ export function PreviewBackgroundDropdown() {
               ref={menuRef}
               className="preview-bg-menu"
               role="listbox"
-              aria-label="预览底色选择"
+              aria-label={t("settings.previewBackgroundSelect")}
               style={{
                 position: "fixed",
                 top: `${menuPos.top}px`,
@@ -123,7 +126,7 @@ export function PreviewBackgroundDropdown() {
                     }}
                   >
                     <span className={`preview-bg-option-swatch is-${opt.key}`} aria-hidden="true" />
-                    <span className="preview-bg-option-label">{opt.label}</span>
+                    <span className="preview-bg-option-label">{t(opt.labelKey)}</span>
                     {isSelected ? <Check size={14} className="preview-bg-check" /> : null}
                   </button>
                 );

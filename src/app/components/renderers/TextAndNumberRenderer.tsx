@@ -1,5 +1,6 @@
 import type { CSSProperties } from "react";
 import { metricValue, numericMetric } from "../../core/metrics";
+import { t } from "../../i18n";
 import { measureResource } from "../../core/measure";
 import {
   arcPath,
@@ -315,7 +316,7 @@ export function ImageNumberView({
 }) {
   const isRecolorSupported = resource.attrs.supportRecolor === "true";
   const array = findResource(project, refName(resource.attrs.ref), isRecolorSupported ? preview.color : "");
-  if (!array || array.type !== "ImageArray") return <Placeholder label="数字序列未设置" />;
+  if (!array || array.type !== "ImageArray") return <Placeholder label={t("resource.digitSequenceNotSet")} />;
   const decimalDigits = numberAttr(resource, "decimalDigits");
   const totalDigits = Math.max(1, numberAttr(resource, "totalDigits", 2));
   const text = formatImageNumber(
@@ -458,7 +459,7 @@ export function ImageValuesView({
 }) {
   const isRecolorSupported = resource.attrs.supportRecolor === "true";
   const array = findResource(project, refName(resource.attrs.ref), isRecolorSupported ? preview.color : "");
-  if (!array || array.type !== "ImageArray") return <Placeholder label="图片序列未设置" />;
+  if (!array || array.type !== "ImageArray") return <Placeholder label={t("resource.imageSequenceNotSet")} />;
   const value = numericMetric(resource.attrs.source, now, preview.metrics);
   let index = 0;
   if (resource.children.length > 0) {

@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { numericMetric } from "../../core/metrics";
+import { t } from "../../i18n";
 import {
   getResourceName,
   type ProjectAsset,
@@ -114,13 +115,13 @@ export function resourceVisibleInPreview(resource: WatchfaceResource, now: Date,
 
 export function ImageView({ project, resource, preview, ignoreRecolor = false }: { project: WatchfaceProject; resource: WatchfaceResource; preview: WatchfacePreviewContext; ignoreRecolor?: boolean }) {
   const asset = imageAsset(project, resource.attrs.src);
-  if (!asset) return <Placeholder label={resource.attrs.src || "缺少图片"} />;
+  if (!asset) return <Placeholder label={resource.attrs.src || t("resource.missingImage")} />;
   return <Bitmap asset={asset} color={ignoreRecolor ? undefined : recolorFor(project, resource, preview)} />;
 }
 
 export function ArrayFrame({ project, resource, index, preview, ignoreRecolor = false }: { project: WatchfaceProject; resource: WatchfaceResource; index: number; preview: WatchfacePreviewContext; ignoreRecolor?: boolean }) {
   const frame = resource.children[index] ?? resource.children[0];
   const asset = imageAsset(project, frame?.attrs.src);
-  if (!asset) return <Placeholder label={frame?.attrs.src || "空图片序列"} />;
+  if (!asset) return <Placeholder label={frame?.attrs.src || t("resource.emptyImageSequence")} />;
   return <Bitmap asset={asset} color={ignoreRecolor ? undefined : recolorFor(project, resource, preview)} />;
 }

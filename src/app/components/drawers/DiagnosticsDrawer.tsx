@@ -130,7 +130,7 @@ export function DiagnosticsDrawer({
             className={`diagnostic-row severity-${entry.severity}`}
             key={entry.id}
             onClick={() => navigate(entry)}
-            title="跳转到诊断位置"
+            title={t("diagnostics.jump")}
           >
             {entry.severity === "error" ? (
               <AlertTriangle size={16} />
@@ -148,12 +148,12 @@ export function DiagnosticsDrawer({
         {diagnostics.length === 0 ? (
           <div className="diagnostics-clean">
             <ShieldCheck size={28} />
-            <strong>项目通过严格校验</strong>
-            <span>保存项目后即可使用内置 TypeScript 编译器构建。</span>
+            <strong>{t("diagnostics.passed")}</strong>
+            <span>{t("diagnostics.passedHint")}</span>
           </div>
         ) : null}
         {diagnostics.length > 0 && visibleDiagnostics.length === 0 ? (
-          <div className="diagnostics-empty">当前筛选条件下没有诊断。</div>
+          <div className="diagnostics-empty">{t("diagnostics.empty")}</div>
         ) : null}
       </div>
     </section>

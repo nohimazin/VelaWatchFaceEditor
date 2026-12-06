@@ -10,6 +10,7 @@ import { StreamLanguage } from "@codemirror/language";
 import { lua } from "@codemirror/legacy-modes/mode/lua";
 import { oneDark } from "@codemirror/theme-one-dark";
 import { undo, redo, undoDepth, redoDepth, indentWithTab } from "@codemirror/commands";
+import { useTranslation } from "../../i18n";
 import { keymap } from "@codemirror/view";
 
 export type CodeLanguage = "lua" | "xml" | "text";
@@ -91,7 +92,7 @@ export const CodeMirrorEditor = forwardRef<CodeMirrorEditorHandle, CodeMirrorEdi
       value,
       onChange,
       language = "text",
-      placeholder = "代码内容为空",
+      placeholder,
       readOnly = false,
       autoFocus = false,
       className = "",
@@ -101,6 +102,7 @@ export const CodeMirrorEditor = forwardRef<CodeMirrorEditorHandle, CodeMirrorEdi
     },
     ref,
   ) {
+    const { t } = useTranslation();
     const editorRef = useRef<ReactCodeMirrorRef>(null);
     const onSaveShortcutRef = useRef(onSaveShortcut);
     const onCursorChangeRef = useRef(onCursorChange);
@@ -248,7 +250,7 @@ export const CodeMirrorEditor = forwardRef<CodeMirrorEditorHandle, CodeMirrorEdi
           extensions={extensions}
           onChange={onChange}
           onUpdate={handleUpdate}
-          placeholder={placeholder}
+          placeholder={placeholder ?? t("common.codeEmpty")}
           readOnly={readOnly}
           editable={!readOnly}
           autoFocus={autoFocus}
