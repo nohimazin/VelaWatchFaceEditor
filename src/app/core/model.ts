@@ -8,6 +8,7 @@ import {
   type DeviceProfile,
   type DeviceType,
 } from "../device-definition";
+import { t } from "../i18n";
 import manifestSpec from "../format-definition/manifest-spec.json";
 
 export {
@@ -224,7 +225,7 @@ export function watchfaceDisplayName(
   languages: readonly string[] = systemLanguages(),
 ): string {
   const raw = project.watchface.name;
-  if (!raw) return "未命名表盘";
+  if (!raw) return t("project.untitled");
   if (!raw.startsWith("@")) return raw;
   const resource = project.resources.find(
     (entry) => entry.attrs.name === refName(raw) && entry.type === "Translation",
@@ -261,7 +262,7 @@ export function cloneProject(project: WatchfaceProject): WatchfaceProject {
   };
 }
 
-export function createBlankProject(device: DeviceType = "O66", initialName = "未命名表盘"): WatchfaceProject {
+export function createBlankProject(device: DeviceType = "O66", initialName = t("project.untitled")): WatchfaceProject {
   const size = DEVICE_SIZES[device];
   const id = generateWatchfaceId();
   const timestamp = formatProjectTimestamp();
@@ -304,7 +305,7 @@ export function createBlankProject(device: DeviceType = "O66", initialName = "�
         id: createId("theme"),
         attrs: {
           type: "normal",
-          name: "样式1",
+          name: t("project.styleNumber", { number: 1 }),
           bgColor: "#000000",
         },
         layouts: [],

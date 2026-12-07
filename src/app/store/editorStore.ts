@@ -1077,9 +1077,12 @@ export const useEditorStore = create<EditorState>((set, get) => ({
     const id = createId("theme");
     const update = commit(state, (project) => {
       const count = project.themes.filter((theme) => theme.attrs.type === type).length + 1;
+      const name = type === "AOD"
+        ? `${t("project.aod")}${count}`
+        : t("project.styleNumber", { number: count });
       project.themes.push({
         id,
-        attrs: { type, name: `${type === "AOD" ? "息屏" : "样式"}${count}`, bgColor: "#000000" },
+        attrs: { type, name, bgColor: "#000000" },
         layouts: [],
       });
     });
@@ -1091,11 +1094,12 @@ export const useEditorStore = create<EditorState>((set, get) => ({
     if (!sourceTheme) return state;
     const newId = createId("theme");
     const update = commit(state, (project) => {
+      const fallbackName = t("project.themeNumber", { number: project.themes.length + 1 });
       const clonedTheme: WatchfaceTheme = {
         id: newId,
         attrs: {
           ...sourceTheme.attrs,
-          name: `${sourceTheme.attrs.name || "主题"} (副本)`,
+          name: t("project.copySuffix", { name: sourceTheme.attrs.name || fallbackName }),
         },
         layouts: sourceTheme.layouts.map((layout) => ({
           id: createId("layout"),

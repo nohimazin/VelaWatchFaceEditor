@@ -33,6 +33,13 @@ type DeployStatusEntry = {
   params?: Record<string, string | number | boolean>;
 };
 
+/** バックエンドログの言語に依存せず、失敗・成功の行を色分けする。 */
+function logTone(text: string): string {
+  if (/❌|失败|错误|失敗|エラー|error|failed|failure/i.test(text)) return "#f87171";
+  if (/✔|✅|成功|完了|success|succeeded|\bdone\b/i.test(text)) return "#34d399";
+  return "#e5e7eb";
+}
+
 interface DeviceDeployDialogProps {
   open: boolean;
   onClose: () => void;
@@ -538,12 +545,7 @@ export function DeviceDeployDialog({
                     <div
                       key={idx}
                       style={{
-                        color:
-                          text.includes("❌") || text.includes("失败") || text.includes("错误")
-                            ? "#f87171"
-                            : text.includes("成功") || text.includes("✔") || text.includes("✅")
-                            ? "#34d399"
-                            : "#e5e7eb",
+                        color: logTone(text),
                         wordBreak: "break-all",
                       }}
                     >
