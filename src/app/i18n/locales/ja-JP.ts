@@ -1314,7 +1314,7 @@ export const jaJP = {
   },
   settings: {
     title: "設定",
-    language: "言語",
+    language: "言語設定",
     languageJa: "日本語",
     languageZh: "簡体字中国語",
     previewBackground: "プレビュー背景",

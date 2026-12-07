@@ -1317,7 +1317,7 @@ export const zhCN = {
   },
   settings: {
     title: "设置",
-    language: "语言",
+    language: "语言设置",
     languageJa: "日语",
     languageZh: "简体中文",
     previewBackground: "预览背景",
