@@ -1,8 +1,8 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Check, ChevronDown } from "lucide-react";
 import { useEditorStore, type PreviewBackground } from "../store/editorStore";
 import { useTranslation, type TranslationKey } from "../i18n";
+import { useAnchoredMenu } from "./useAnchoredMenu";
 
 export interface PreviewBackgroundOption {
   key: PreviewBackground;
@@ -21,76 +21,37 @@ export function PreviewBackgroundDropdown() {
   const { t } = useTranslation();
   const previewBackground = useEditorStore((state) => state.previewBackground);
   const setPreviewBackground = useEditorStore((state) => state.setPreviewBackground);
-  const [isOpen, setIsOpen] = useState(false);
-  const btnRef = useRef<HTMLButtonElement>(null);
-  const menuRef = useRef<HTMLDivElement>(null);
-  const [menuPos, setMenuPos] = useState<{ top: number; right: number } | null>(null);
+  const selectedIndex = Math.max(
+    0,
+    PREVIEW_BG_OPTIONS.findIndex((option) => option.key === previewBackground),
+  );
+  const {
+    isOpen,
+    menuPos,
+    menuId,
+    triggerRef,
+    menuRef,
+    itemRefs,
+    closeMenu,
+    toggleMenu,
+    handleTriggerKeyDown,
+    handleMenuKeyDown,
+  } = useAnchoredMenu(PREVIEW_BG_OPTIONS.length, selectedIndex);
 
-  const currentOption =
-    PREVIEW_BG_OPTIONS.find((opt) => opt.key === previewBackground) ?? PREVIEW_BG_OPTIONS[0];
-
-  const updatePosition = () => {
-    if (btnRef.current) {
-      const rect = btnRef.current.getBoundingClientRect();
-      setMenuPos({
-        top: Math.round(rect.bottom + 6),
-        right: Math.max(8, Math.round(window.innerWidth - rect.right)),
-      });
-    }
-  };
-
-  useLayoutEffect(() => {
-    if (isOpen) {
-      updatePosition();
-    }
-  }, [isOpen]);
-
-  useEffect(() => {
-    if (!isOpen) return;
-
-    const handlePointerDown = (event: PointerEvent) => {
-      const target = event.target as Node;
-      if (
-        (btnRef.current && btnRef.current.contains(target)) ||
-        (menuRef.current && menuRef.current.contains(target))
-      ) {
-        return;
-      }
-      setIsOpen(false);
-    };
-
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        setIsOpen(false);
-      }
-    };
-
-    const handleScrollOrResize = () => {
-      updatePosition();
-    };
-
-    window.addEventListener("pointerdown", handlePointerDown);
-    window.addEventListener("keydown", handleKeyDown);
-    window.addEventListener("resize", handleScrollOrResize);
-    window.addEventListener("scroll", handleScrollOrResize, true);
-    return () => {
-      window.removeEventListener("pointerdown", handlePointerDown);
-      window.removeEventListener("keydown", handleKeyDown);
-      window.removeEventListener("resize", handleScrollOrResize);
-      window.removeEventListener("scroll", handleScrollOrResize, true);
-    };
-  }, [isOpen]);
+  const currentOption = PREVIEW_BG_OPTIONS[selectedIndex] ?? PREVIEW_BG_OPTIONS[0];
 
   return (
     <div className="preview-bg-dropdown-container">
       <button
-        ref={btnRef}
+        ref={triggerRef}
         type="button"
         className={`preview-bg-dropdown-btn${isOpen ? " is-open" : ""}`}
-        onClick={() => setIsOpen((prev) => !prev)}
+        onClick={toggleMenu}
+        onKeyDown={handleTriggerKeyDown}
         title={t("settings.previewBackgroundTooltip")}
+        aria-haspopup="menu"
         aria-expanded={isOpen}
-        aria-haspopup="listbox"
+        aria-controls={isOpen ? menuId : undefined}
       >
         <span className={`preview-bg-indicator is-${currentOption.key}`} aria-hidden="true" />
         <span className="preview-bg-btn-label">{t("settings.previewBackground")}</span>
@@ -101,9 +62,12 @@ export function PreviewBackgroundDropdown() {
         ? createPortal(
             <div
               ref={menuRef}
+              id={menuId}
               className="preview-bg-menu"
-              role="listbox"
+              role="menu"
               aria-label={t("settings.previewBackgroundSelect")}
+              aria-orientation="vertical"
+              onKeyDown={handleMenuKeyDown}
               style={{
                 position: "fixed",
                 top: `${menuPos.top}px`,
@@ -111,18 +75,22 @@ export function PreviewBackgroundDropdown() {
                 zIndex: 99999,
               }}
             >
-              {PREVIEW_BG_OPTIONS.map((opt) => {
+              {PREVIEW_BG_OPTIONS.map((opt, index) => {
                 const isSelected = opt.key === previewBackground;
                 return (
                   <button
                     key={opt.key}
+                    ref={(element) => {
+                      itemRefs.current[index] = element;
+                    }}
                     type="button"
-                    role="option"
-                    aria-selected={isSelected}
+                    role="menuitemradio"
+                    aria-checked={isSelected}
+                    tabIndex={-1}
                     className={`preview-bg-option${isSelected ? " is-selected" : ""}`}
                     onClick={() => {
                       setPreviewBackground(opt.key);
-                      setIsOpen(false);
+                      closeMenu(true);
                     }}
                   >
                     <span className={`preview-bg-option-swatch is-${opt.key}`} aria-hidden="true" />

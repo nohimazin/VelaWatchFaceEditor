@@ -31,7 +31,7 @@ function FileChoice({ asset, source, label, language, unknownLabel }: { asset: P
       <dl>
         <div><dt>{t("file.source")}</dt><dd title={source}>{source}</dd></div>
         <div><dt>{t("file.modifiedTime")}</dt><dd>{modifiedTime(asset, language, unknownLabel)}</dd></div>
-        <div><dt>{t("file.fileSize")}</dt><dd>{asset.blob.size.toLocaleString(language)} B</dd></div>
+        <div><dt>{t("file.fileSize")}</dt><dd>{asset.blob.size.toLocaleString(language)} {t("common.unitBytes")}</dd></div>
       </dl>
     </article>
   );

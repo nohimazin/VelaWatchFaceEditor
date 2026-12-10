@@ -1,7 +1,7 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
 import { Check, ChevronDown, Languages } from "lucide-react";
+import { createPortal } from "react-dom";
 import { useTranslation, type Language, type TranslationKey } from "../i18n";
+import { useAnchoredMenu } from "./useAnchoredMenu";
 
 interface LanguageOption {
   value: Language;
@@ -13,78 +13,47 @@ const LANGUAGE_OPTIONS: LanguageOption[] = [
   { value: "zh-CN", labelKey: "settings.languageZh" },
 ];
 
-export function LanguageSwitcher() {
+export interface LanguageSwitcherProps {
+  /** トップバー向けのダーク配色か、プロジェクト開始画面向けのライト配色か。 */
+  variant?: "topbar" | "start-screen";
+}
+
+export function LanguageSwitcher({ variant = "topbar" }: LanguageSwitcherProps) {
   const { t, language, initialized, setLanguage } = useTranslation();
-  const [isOpen, setIsOpen] = useState(false);
-  const btnRef = useRef<HTMLButtonElement>(null);
-  const menuRef = useRef<HTMLDivElement>(null);
-  const [menuPos, setMenuPos] = useState<{ top: number; right: number } | null>(null);
-
-  const updatePosition = () => {
-    if (btnRef.current) {
-      const rect = btnRef.current.getBoundingClientRect();
-      setMenuPos({
-        top: Math.round(rect.bottom + 6),
-        right: Math.max(8, Math.round(window.innerWidth - rect.right)),
-      });
-    }
-  };
-
-  useLayoutEffect(() => {
-    if (isOpen) {
-      updatePosition();
-    }
-  }, [isOpen]);
-
-  useEffect(() => {
-    if (!isOpen) return;
-
-    const handlePointerDown = (event: PointerEvent) => {
-      const target = event.target as Node;
-      if (
-        (btnRef.current && btnRef.current.contains(target)) ||
-        (menuRef.current && menuRef.current.contains(target))
-      ) {
-        return;
-      }
-      setIsOpen(false);
-    };
-
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        event.preventDefault();
-        setIsOpen(false);
-        btnRef.current?.focus();
-      }
-    };
-
-    const handleScrollOrResize = () => {
-      updatePosition();
-    };
-
-    window.addEventListener("pointerdown", handlePointerDown);
-    window.addEventListener("keydown", handleKeyDown);
-    window.addEventListener("resize", handleScrollOrResize);
-    window.addEventListener("scroll", handleScrollOrResize, true);
-    return () => {
-      window.removeEventListener("pointerdown", handlePointerDown);
-      window.removeEventListener("keydown", handleKeyDown);
-      window.removeEventListener("resize", handleScrollOrResize);
-      window.removeEventListener("scroll", handleScrollOrResize, true);
-    };
-  }, [isOpen]);
+  const isStartScreen = variant === "start-screen";
+  const selectedIndex = LANGUAGE_OPTIONS.findIndex((option) => option.value === language);
+  const {
+    isOpen,
+    menuPos,
+    menuId,
+    triggerRef,
+    menuRef,
+    itemRefs,
+    closeMenu,
+    toggleMenu,
+    handleTriggerKeyDown,
+    handleMenuKeyDown,
+  } = useAnchoredMenu(LANGUAGE_OPTIONS.length, selectedIndex);
 
   return (
-    <div className="preview-bg-dropdown-container language-settings-container">
+    <div
+      className={`preview-bg-dropdown-container language-settings-container${
+        isStartScreen ? " is-start-screen" : ""
+      }`}
+    >
       <button
-        ref={btnRef}
+        ref={triggerRef}
         type="button"
-        className={`preview-bg-dropdown-btn language-settings-btn${isOpen ? " is-open" : ""}`}
-        onClick={() => setIsOpen((prev) => !prev)}
+        className={`preview-bg-dropdown-btn language-settings-btn${
+          isStartScreen ? " is-start-screen" : ""
+        }${isOpen ? " is-open" : ""}`}
+        onClick={toggleMenu}
+        onKeyDown={handleTriggerKeyDown}
         title={t("settings.language")}
         aria-label={t("settings.language")}
-        aria-haspopup="listbox"
+        aria-haspopup="menu"
         aria-expanded={isOpen}
+        aria-controls={isOpen ? menuId : undefined}
         disabled={!initialized}
       >
         <Languages size={14} className="language-settings-icon" aria-hidden="true" />
@@ -96,9 +65,14 @@ export function LanguageSwitcher() {
         ? createPortal(
             <div
               ref={menuRef}
-              className="preview-bg-menu language-settings-menu"
-              role="listbox"
+              id={menuId}
+              className={`preview-bg-menu language-settings-menu${
+                isStartScreen ? " is-start-screen" : ""
+              }`}
+              role="menu"
               aria-label={t("settings.language")}
+              aria-orientation="vertical"
+              onKeyDown={handleMenuKeyDown}
               style={{
                 position: "fixed",
                 top: `${menuPos.top}px`,
@@ -106,19 +80,24 @@ export function LanguageSwitcher() {
                 zIndex: 99999,
               }}
             >
-              {LANGUAGE_OPTIONS.map((option) => {
+              {LANGUAGE_OPTIONS.map((option, index) => {
                 const isSelected = option.value === language;
                 return (
                   <button
                     key={option.value}
+                    ref={(element) => {
+                      itemRefs.current[index] = element;
+                    }}
                     type="button"
-                    role="option"
-                    aria-selected={isSelected}
-                    className={`preview-bg-option language-settings-option${isSelected ? " is-selected" : ""}`}
+                    role="menuitemradio"
+                    aria-checked={isSelected}
+                    tabIndex={-1}
+                    className={`preview-bg-option language-settings-option${
+                      isSelected ? " is-selected" : ""
+                    }`}
                     onClick={() => {
                       setLanguage(option.value);
-                      setIsOpen(false);
-                      btnRef.current?.focus();
+                      closeMenu(true);
                     }}
                   >
                     <span className="preview-bg-option-label">{t(option.labelKey)}</span>

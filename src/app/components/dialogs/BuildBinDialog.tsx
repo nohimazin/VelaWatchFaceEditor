@@ -39,7 +39,7 @@ export function BuildBinDialog({
   saving,
   onClose,
 }: BuildBinDialogProps) {
-  const { t, translateOr } = useTranslation();
+  const { t, translateOr, language } = useTranslation();
   const project = useEditorStore((state) => state.project);
   const contentRevision = useEditorStore((state) => state.contentRevision);
   const [phase, setPhase] = useState<"idle" | "compiling" | "writing" | "success" | "error">("idle");
@@ -170,7 +170,7 @@ export function BuildBinDialog({
             <CheckCircle2 size={20} />
             <strong>{t("build.success")}</strong>
             <span>
-              {t("build.summary", { bytes: result.size.toLocaleString(), themes: result.faceCount, resources: result.resourceCount })}
+              {t("build.summary", { bytes: result.size.toLocaleString(language), themes: result.faceCount, resources: result.resourceCount })}
             </span>
             <code>SHA-256 {result.sha256}</code>
           </div>

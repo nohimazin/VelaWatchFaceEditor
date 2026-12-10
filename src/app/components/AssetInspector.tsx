@@ -43,7 +43,7 @@ import { InspectorCard, InspectorHeader, InspectorNavigation } from "./Inspector
 import { CodeEditorDialog } from "./dialogs/CodeEditorDialog";
 import { CodeMirrorEditor, type CodeLanguage } from "./editor/CodeMirrorEditor";
 import { t, translateOr, useTranslation } from "../i18n";
-import type { TranslationKey } from "../i18n";
+import type { Language, TranslationKey } from "../i18n";
 
 export type AssetReference =
   | { kind: "watchface"; fieldLabel: string; fieldLabelKey?: TranslationKey; selection: Selection }
@@ -191,31 +191,37 @@ export function isTextAsset(path: string, blob?: Blob): boolean {
   return false;
 }
 
-export function formatFileSizeKB(bytes: number): string {
+/** 固定小数桁を現在の言語の表記で整形する。 */
+function formatDecimal(value: number, language: Language | undefined, digits: number): string {
+  if (!language) return value.toFixed(digits);
+  return new Intl.NumberFormat(language, {
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+  }).format(value);
+}
+
+export function formatFileSizeKB(bytes: number, language?: Language): string {
   if (bytes <= 0) return "0 KB";
   const kb = bytes / 1024;
-  return `${kb.toFixed(2)} KB`;
+  return `${formatDecimal(kb, language, 2)} KB`;
 }
 
-function formatBytes(bytes: number): string {
+function formatBytes(bytes: number, language: Language): string {
   if (bytes < 1024) return `${bytes} B`;
   const kb = bytes / 1024;
-  if (kb < 1024) return `${kb.toFixed(2)} KB (${bytes.toLocaleString()} ${t("common.unitBytes")})`;
+  if (kb < 1024) return `${formatDecimal(kb, language, 2)} KB (${bytes.toLocaleString(language)} ${t("common.unitBytes")})`;
   const mb = kb / 1024;
-  return `${mb.toFixed(2)} MB (${bytes.toLocaleString()} ${t("common.unitBytes")})`;
+  return `${formatDecimal(mb, language, 2)} MB (${bytes.toLocaleString(language)} ${t("common.unitBytes")})`;
 }
 
-function formatDate(timestamp?: number): string {
+export function formatDate(timestamp: number | undefined, language: Language): string {
   if (!timestamp) return t("common.unknown");
   const date = new Date(timestamp);
   if (isNaN(date.getTime())) return t("common.unknown");
-  const Y = date.getFullYear();
-  const M = String(date.getMonth() + 1).padStart(2, "0");
-  const D = String(date.getDate()).padStart(2, "0");
-  const h = String(date.getHours()).padStart(2, "0");
-  const m = String(date.getMinutes()).padStart(2, "0");
-  const s = String(date.getSeconds()).padStart(2, "0");
-  return `${Y}-${M}-${D} ${h}:${m}:${s}`;
+  return new Intl.DateTimeFormat(language, {
+    dateStyle: "medium",
+    timeStyle: "medium",
+  }).format(date);
 }
 
 function getAspectRatio(w: number, h: number): string {
@@ -538,7 +544,7 @@ export const AssetInspector = memo(function AssetInspector({
         preview={renderHeaderPreview()}
         name={filename}
         namePlaceholder={t("file.unnamedFile")}
-        dimensions={isImg ? dimensionsStr : formatFileSizeKB(asset.blob.size)}
+        dimensions={isImg ? dimensionsStr : formatFileSizeKB(asset.blob.size, language)}
         dimensionsUnit={isImg ? undefined : ""}
         disabled
       />
@@ -722,8 +728,8 @@ export const AssetInspector = memo(function AssetInspector({
 
                   <div className="asset-convert-result-stats">
                     <span>
-                      {formatBytes(conversionResult.sourceSize)} →{" "}
-                      <strong>{formatBytes(conversionResult.targetSize)}</strong>
+                      {formatBytes(conversionResult.sourceSize, language)} →{" "}
+                      <strong>{formatBytes(conversionResult.targetSize, language)}</strong>
                     </span>
                     <span className="asset-convert-result-ratio">
                       {conversionResult.compressionRatio <= 0
@@ -788,7 +794,7 @@ export const AssetInspector = memo(function AssetInspector({
             <div className="asset-meta-row">
               <span className="asset-meta-label">{t("file.fileSize")}</span>
               <span className="asset-meta-value">
-                {isImg ? formatBytes(asset.blob.size) : formatFileSizeKB(asset.blob.size)}
+                {isImg ? formatBytes(asset.blob.size, language) : formatFileSizeKB(asset.blob.size, language)}
               </span>
             </div>
 
@@ -817,7 +823,7 @@ export const AssetInspector = memo(function AssetInspector({
             {asset.lastModified ? (
               <div className="asset-meta-row">
                 <span className="asset-meta-label">{t("file.modifiedTime")}</span>
-                <span className="asset-meta-value">{formatDate(asset.lastModified)}</span>
+                <span className="asset-meta-value">{formatDate(asset.lastModified, language)}</span>
               </div>
             ) : null}
           </div>

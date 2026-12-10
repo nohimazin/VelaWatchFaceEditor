@@ -1,22 +1,24 @@
 import { useEffect, useRef } from "react";
 import { LoaderCircle } from "lucide-react";
 import type { ResourceFileProgress } from "../core/projectIO";
-import { useTranslation } from "../i18n";
+import { useTranslation, type Language } from "../i18n";
 
 export interface FileOperationState {
   kind: "import" | "move";
   progress: ResourceFileProgress;
 }
 
-function formatBytes(bytes: number): string {
+function formatBytes(bytes: number, language: Language): string {
+  const decimal = (value: number) =>
+    value.toLocaleString(language, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 ** 2) return `${(bytes / 1024).toFixed(1)} KB`;
-  if (bytes < 1024 ** 3) return `${(bytes / 1024 ** 2).toFixed(1)} MB`;
-  return `${(bytes / 1024 ** 3).toFixed(1)} GB`;
+  if (bytes < 1024 ** 2) return `${decimal(bytes / 1024)} KB`;
+  if (bytes < 1024 ** 3) return `${decimal(bytes / 1024 ** 2)} MB`;
+  return `${decimal(bytes / 1024 ** 3)} GB`;
 }
 
 export function FileOperationProgressDialog({ operation }: { operation: FileOperationState | null }) {
-  const { t } = useTranslation();
+  const { t, language } = useTranslation();
   const dialogRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
@@ -63,7 +65,7 @@ export function FileOperationProgressDialog({ operation }: { operation: FileOper
         <div className="file-operation-progress-status" aria-live="polite">
           <strong>{percentage}%</strong>
           <span>{t("file.fileProgressCount", { completed: progress.completedFiles, total: progress.totalFiles })}</span>
-          <span>{formatBytes(progress.writtenBytes)} / {formatBytes(progress.totalBytes)}</span>
+          <span>{formatBytes(progress.writtenBytes, language)} / {formatBytes(progress.totalBytes, language)}</span>
         </div>
         <p id="file-operation-progress-note">{t("file.doNotClose")}</p>
       </section>

@@ -55,7 +55,7 @@ export function DeviceDeployDialog({
   binBytes,
   defaultWatchfaceId,
 }: DeviceDeployDialogProps) {
-  const { t } = useTranslation();
+  const { t, language } = useTranslation();
   const project = useEditorStore((state) => state.project);
 
   // 表盘名称（展示用）
@@ -222,8 +222,8 @@ export function DeviceDeployDialog({
       setLogs((prev) => [
         ...prev,
         finalPath
-          ? { key: "deploy.readPhysical", params: { path: finalPath, size: (binFileInfo?.size ?? 0).toLocaleString() } }
-          : { key: "deploy.loadBinary", params: { size: finalBytes!.length.toLocaleString() } },
+          ? { key: "deploy.readPhysical", params: { path: finalPath, size: (binFileInfo?.size ?? 0).toLocaleString(language) } }
+          : { key: "deploy.loadBinary", params: { size: finalBytes!.length.toLocaleString(language) } },
         { key: "deploy.targetEmulator", params: { name: selectedDevice || t("deploy.defaultEmulator") } },
         { key: "deploy.installPath", params: { path: `/data/app/watchface/market/${targetId}/resource.bin` } },
       ]);
@@ -375,9 +375,9 @@ export function DeviceDeployDialog({
                 ) : hasBin ? (
                   <span>
                     <strong>{t("deploy.readyPrefix")}</strong>{t("deploy.ready")} <code>resource.bin</code>
-                    {binFileInfo?.size ? ` (${(binFileInfo.size / 1024).toFixed(1)} KB)` : ""}
+                    {binFileInfo?.size ? ` (${(binFileInfo.size / 1024).toLocaleString(language, { minimumFractionDigits: 1, maximumFractionDigits: 1 })} KB)` : ""}
                     {binFileInfo?.lastModified
-                      ? ` · ${t("deploy.modifiedTimeLabel")} ${new Date(binFileInfo.lastModified).toLocaleTimeString()}`
+                      ? ` · ${t("deploy.modifiedTimeLabel")} ${new Date(binFileInfo.lastModified).toLocaleTimeString(language, { hour12: false })}`
                       : ""}
                   </span>
                 ) : (

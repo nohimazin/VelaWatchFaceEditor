@@ -1,5 +1,6 @@
 import { AlertTriangle, FolderOpen, Loader2, Trash2 } from "lucide-react";
 import { AppIcon } from "../AppIcon";
+import { LanguageSwitcher } from "../LanguageSwitcher";
 import { PROJECT_EDITOR_VERSION, type Diagnostic } from "../../core/model";
 import { MAX_DISPLAYED_RECENT_PROJECTS, type RecentProjectDirectory } from "../../core/recentProject";
 import type { ProjectLoadProgress } from "../../core/projectIO";
@@ -36,6 +37,9 @@ export function ProjectDirectoryGate({
         aria-modal="true"
         aria-labelledby="directory-gate-title"
       >
+        <div className="directory-gate-language">
+          <LanguageSwitcher variant="start-screen" />
+        </div>
         <div className="directory-gate-mark">
           <AppIcon size={72} />
         </div>

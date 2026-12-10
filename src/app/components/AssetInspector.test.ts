@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { createBlankProject } from "../core/model";
+import { useLanguageStore } from "../i18n/languageStore";
 import {
   findAssetReferences,
+  formatDate,
   formatFileSizeKB,
   getAssetTypeBadge,
   isTextAsset,
@@ -81,6 +83,30 @@ describe("AssetInspector - 统一引用追踪", () => {
     expect(formatFileSizeKB(51054)).toBe("49.86 KB");
     expect(formatFileSizeKB(1024)).toBe("1.00 KB");
     expect(formatFileSizeKB(500)).toBe("0.49 KB");
+  });
+
+  it("formatFileSizeKB 指定语言时按该语言格式化小数", () => {
+    expect(formatFileSizeKB(51054, "ja-JP")).toBe("49.86 KB");
+    expect(formatFileSizeKB(51054, "zh-CN")).toBe("49.86 KB");
+  });
+
+  it("formatDate 使用语言相关的日期时间格式", () => {
+    const timestamp = new Date(2024, 0, 2, 3, 4, 5).getTime();
+    const ja = formatDate(timestamp, "ja-JP");
+    const zh = formatDate(timestamp, "zh-CN");
+
+    expect(ja).toContain("2024");
+    expect(zh).toContain("2024");
+    expect(ja).not.toBe(zh);
+  });
+
+  it("formatDate 对缺失或非法时间返回本地化的未知标签", () => {
+    useLanguageStore.setState({ language: "ja-JP" });
+    expect(formatDate(undefined, "ja-JP")).toBe("不明");
+    expect(formatDate(Number.NaN, "ja-JP")).toBe("不明");
+
+    useLanguageStore.setState({ language: "zh-CN" });
+    expect(formatDate(0, "zh-CN")).toBe("未知");
   });
 
   it("isTextAsset 正确识别脚本与文本文件", () => {

@@ -88,6 +88,7 @@ import { LanguageSwitcher } from "./components/LanguageSwitcher";
 import { useTranslation } from "./i18n";
 import { withDiagnosticMessageKey } from "./core/diagnosticI18n";
 import { applyMetaDescription } from "./i18n/documentMeta";
+import { syncNativeWindowTitle } from "./core/windowTitle";
 
 export function App() {
   const { t, language } = useTranslation();
@@ -576,12 +577,14 @@ export function App() {
 
   useEffect(() => {
     const baseTitle = t("app.titleWithVersion", { version: PROJECT_EDITOR_VERSION });
-    document.title = hasActiveProject
+    const nextTitle = hasActiveProject
       ? t("app.titleWithProject", {
           name: project.description.name || watchfaceDisplayName(project),
           title: baseTitle,
         })
       : baseTitle;
+    document.title = nextTitle;
+    syncNativeWindowTitle(nextTitle);
     applyMetaDescription(t("app.metaDescription"));
   }, [hasActiveProject, project, language, t]);
 

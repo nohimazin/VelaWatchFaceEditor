@@ -137,6 +137,7 @@ button:disabled {
 }
 
 .project-directory-gate {
+  position: relative;
   width: min(640px, 92vw);
   padding: 38px 42px 34px;
   text-align: center;
@@ -144,6 +145,12 @@ button:disabled {
   border: 1px solid #bfc1bd;
   border-radius: 10px;
   box-shadow: 0 28px 70px rgb(22 26 31 / 20%);
+}
+
+.directory-gate-language {
+  position: absolute;
+  top: 14px;
+  right: 14px;
 }
 
 .directory-gate-mark {
@@ -796,6 +803,27 @@ button.directory-gate-button:disabled {
   box-shadow: 0 0 12px rgba(94, 219, 210, 0.3);
 }
 
+/* プロジェクト開始画面の明るい背景向け配色 */
+.language-settings-btn.is-start-screen {
+  background: rgb(255 255 255 / 78%);
+  border-color: #bfc1bd;
+  color: #3c464d;
+  box-shadow: 0 1px 2px rgb(22 26 31 / 8%);
+}
+
+.language-settings-btn.is-start-screen:hover {
+  background: #ffffff;
+  border-color: rgb(40 114 114 / 55%);
+  color: #1f3336;
+}
+
+.language-settings-btn.is-start-screen.is-open {
+  background: #ffffff;
+  border-color: var(--teal);
+  color: #1f3336;
+  box-shadow: 0 0 0 3px rgb(40 114 114 / 12%);
+}
+
 .preview-bg-indicator {
   display: inline-block;
   width: 14px;
@@ -914,6 +942,31 @@ button.directory-gate-button:disabled {
 .preview-bg-check {
   color: #5edbd2;
   flex-shrink: 0;
+}
+
+/* プロジェクト開始画面の明るい背景向けメニュー配色 */
+.language-settings-menu.is-start-screen {
+  background: #fbfaf6;
+  border-color: #bfc1bd;
+  box-shadow: 0 10px 28px rgb(22 26 31 / 20%);
+}
+
+.language-settings-menu.is-start-screen .preview-bg-option {
+  color: #3c464d;
+}
+
+.language-settings-menu.is-start-screen .preview-bg-option:hover {
+  background: #ece9e2;
+  color: #1f3336;
+}
+
+.language-settings-menu.is-start-screen .preview-bg-option.is-selected {
+  background: rgb(40 114 114 / 12%);
+  color: #1f5b57;
+}
+
+.language-settings-menu.is-start-screen .preview-bg-check {
+  color: #2b7a72;
 }
 
 /* 模拟数据特色按钮 */
