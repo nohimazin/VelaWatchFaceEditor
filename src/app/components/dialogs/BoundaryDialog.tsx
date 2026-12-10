@@ -13,11 +13,11 @@ export function BoundaryDialog({ result, onClose }: BoundaryDialogProps) {
 
   return (
     <div className="modal-backdrop">
-      <section className="modal boundary-dialog" role="alertdialog" aria-modal="true">
+      <section className="modal boundary-dialog" role="alertdialog" aria-modal="true" aria-labelledby="boundary-dialog-title">
         <header className="modal-header">
           <div className="modal-header-title-wrap">
             <ShieldCheck size={20} className="boundary-header-icon" />
-            <h2>{t("dialog.boundaryTitle")}</h2>
+            <h2 id="boundary-dialog-title">{t("dialog.boundaryTitle")}</h2>
           </div>
           <button className="icon-button" onClick={onClose} aria-label={t("dialog.boundaryClose")}>
             <X size={18} />

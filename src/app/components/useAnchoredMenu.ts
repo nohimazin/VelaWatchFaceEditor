@@ -95,15 +95,27 @@ export function useAnchoredMenu(itemCount: number, selectedIndex: number): Ancho
       updatePosition();
     };
 
+    const handleWindowBlur = () => {
+      setIsOpen(false);
+    };
+
+    const handleVisibilityChange = () => {
+      if (document.hidden) setIsOpen(false);
+    };
+
     window.addEventListener("pointerdown", handlePointerDown);
     window.addEventListener("keydown", handleKeyDown);
     window.addEventListener("resize", handleScrollOrResize);
     window.addEventListener("scroll", handleScrollOrResize, true);
+    window.addEventListener("blur", handleWindowBlur);
+    document.addEventListener("visibilitychange", handleVisibilityChange);
     return () => {
       window.removeEventListener("pointerdown", handlePointerDown);
       window.removeEventListener("keydown", handleKeyDown);
       window.removeEventListener("resize", handleScrollOrResize);
       window.removeEventListener("scroll", handleScrollOrResize, true);
+      window.removeEventListener("blur", handleWindowBlur);
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
     };
   }, [isOpen, updatePosition]);
 

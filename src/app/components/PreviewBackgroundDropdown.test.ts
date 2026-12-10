@@ -93,4 +93,17 @@ describe("PreviewBackgroundDropdown menu interactions", () => {
     expect(document.querySelector('[role="menu"]')).toBeNull();
     expect(trigger).toBe(document.activeElement);
   });
+
+  it("closes when the window loses focus", () => {
+    act(() => root.render(React.createElement(PreviewBackgroundDropdown)));
+    const trigger = container.querySelector<HTMLButtonElement>(".preview-bg-dropdown-btn")!;
+    act(() => trigger.click());
+    expect(document.querySelector('[role="menu"]')).not.toBeNull();
+
+    act(() => {
+      window.dispatchEvent(new Event("blur"));
+    });
+
+    expect(document.querySelector('[role="menu"]')).toBeNull();
+  });
 });

@@ -21,6 +21,7 @@ import {
 } from "../../core/adb";
 import { watchfaceDisplayName } from "../../core/model";
 import { getResourceBinFile, readResourceBinBytes } from "../../core/compiler/storage";
+import { formatKilobyteSize } from "../../core/format";
 import { isTauriApp, joinNativePath } from "../../core/nativeFileSystem";
 import { useTranslation, type TranslationKey } from "../../i18n";
 
@@ -269,13 +270,14 @@ export function DeviceDeployDialog({
         className="modal command-dialog device-deploy-dialog"
         role="dialog"
         aria-modal="true"
+        aria-labelledby="device-deploy-title"
         onPointerDown={(e) => e.stopPropagation()}
         style={{ width: "min(640px, 94vw)" }}
       >
         <header className="modal-header">
           <div className="modal-header-title-wrap">
             <Smartphone size={18} className="device-deploy-icon" />
-            <h2>{t("deploy.title")}</h2>
+            <h2 id="device-deploy-title">{t("deploy.title")}</h2>
           </div>
           <button
             type="button"
@@ -375,7 +377,7 @@ export function DeviceDeployDialog({
                 ) : hasBin ? (
                   <span>
                     <strong>{t("deploy.readyPrefix")}</strong>{t("deploy.ready")} <code>resource.bin</code>
-                    {binFileInfo?.size ? ` (${(binFileInfo.size / 1024).toLocaleString(language, { minimumFractionDigits: 1, maximumFractionDigits: 1 })} KB)` : ""}
+                    {binFileInfo?.size ? ` (${formatKilobyteSize(binFileInfo.size, language)})` : ""}
                     {binFileInfo?.lastModified
                       ? ` · ${t("deploy.modifiedTimeLabel")} ${new Date(binFileInfo.lastModified).toLocaleTimeString(language, { hour12: false })}`
                       : ""}

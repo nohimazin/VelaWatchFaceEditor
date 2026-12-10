@@ -58,9 +58,9 @@ export function AssetConflictDialog({
   const [beforePath, afterPath = ""] = t("file.conflictChoiceMessage").split("{path}");
   return (
     <div className="modal-backdrop" onPointerDown={onCancel}>
-      <section className="modal asset-conflict-dialog" onPointerDown={(event) => event.stopPropagation()} role="dialog" aria-modal="true">
+      <section className="modal asset-conflict-dialog" onPointerDown={(event) => event.stopPropagation()} role="dialog" aria-modal="true" aria-labelledby="asset-conflict-title">
         <header className="modal-header">
-          <h2>{t("file.conflictTitleWithIndex", { index: index + 1, total })}</h2>
+          <h2 id="asset-conflict-title">{t("file.conflictTitleWithIndex", { index: index + 1, total })}</h2>
           <button className="icon-button" onClick={onCancel} title={t("file.importCancel")}><X size={18} /></button>
         </header>
         <p>{beforePath}<code>{pathText}</code>{afterPath}</p>

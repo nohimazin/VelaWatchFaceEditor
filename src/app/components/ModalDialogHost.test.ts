@@ -328,4 +328,46 @@ describe("ModalDialogHost translated options", () => {
     clickButton("キャンセル");
     await expect(promise).resolves.toBeNull();
   });
+
+  it("labels the dialog, traps Tab focus and restores focus on close", async () => {
+    const trigger = document.createElement("button");
+    trigger.textContent = "trigger";
+    trigger.setAttribute("data-test-trigger", "true");
+    document.body.appendChild(trigger);
+    trigger.focus();
+
+    const promise = openConfirm({ message: "focus body" });
+    renderHost();
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 60));
+    });
+
+    const dialog = container.querySelector<HTMLElement>('[role="dialog"]');
+    expect(dialog?.getAttribute("aria-labelledby")).toBeTruthy();
+    expect(dialog?.getAttribute("aria-describedby")).toBeTruthy();
+    expect(container.querySelector(".app-dialog-close-btn")?.getAttribute("aria-label")).toBe("关闭");
+
+    const buttons = [...container.querySelectorAll<HTMLButtonElement>(".app-dialog-card button")];
+    const first = buttons[0];
+    const last = buttons[buttons.length - 1];
+    expect(document.activeElement).toBe(last);
+
+    act(() => {
+      last.dispatchEvent(new KeyboardEvent("keydown", { key: "Tab", bubbles: true, cancelable: true }));
+    });
+    expect(document.activeElement).toBe(first);
+
+    act(() => {
+      first.dispatchEvent(
+        new KeyboardEvent("keydown", { key: "Tab", shiftKey: true, bubbles: true, cancelable: true }),
+      );
+    });
+    expect(document.activeElement).toBe(last);
+
+    clickButton("取消");
+    await expect(promise).resolves.toBe(false);
+    await act(async () => {});
+    expect(document.activeElement).toBe(trigger);
+    trigger.remove();
+  });
 });

@@ -182,6 +182,7 @@ export const CodeEditorDialog = memo(function CodeEditorDialog({
         className="modal code-editor-dialog"
         onPointerDown={(event) => event.stopPropagation()}
         role="dialog"
+        aria-modal="true"
         aria-label={t("codeEditor.editFile", { name: filename })}
       >
         {/* 1. 对话框头部 */}

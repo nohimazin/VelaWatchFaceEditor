@@ -1,7 +1,10 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { AlertCircle, AlertTriangle, CheckCircle2, HelpCircle, Info, X } from "lucide-react";
 import { dialogManager, type DialogValidationError } from "../core/dialog";
 import { useTranslation } from "../i18n/useTranslation";
+
+const FOCUSABLE_SELECTOR =
+  'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 export function ModalDialogHost() {
   const { t, translateOr } = useTranslation();
@@ -10,6 +13,9 @@ export function ModalDialogHost() {
   const [validationError, setValidationError] = useState<DialogValidationError | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const confirmBtnRef = useRef<HTMLButtonElement>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const titleId = useId();
+  const messageId = useId();
 
   useEffect(() => {
     return dialogManager.subscribe((next) => {
@@ -23,16 +29,22 @@ export function ModalDialogHost() {
 
   useEffect(() => {
     if (!dialog) return;
-    if (dialog.type === "prompt") {
-      window.setTimeout(() => {
+    const previouslyFocused = document.activeElement as HTMLElement | null;
+    const timer = window.setTimeout(() => {
+      if (dialog.type === "prompt") {
         inputRef.current?.focus();
         inputRef.current?.select();
-      }, 50);
-    } else {
-      window.setTimeout(() => {
+      } else {
         confirmBtnRef.current?.focus();
-      }, 50);
-    }
+      }
+    }, 50);
+
+    return () => {
+      window.clearTimeout(timer);
+      if (previouslyFocused && document.contains(previouslyFocused)) {
+        previouslyFocused.focus();
+      }
+    };
   }, [dialog]);
 
   if (!dialog) return null;
@@ -43,6 +55,20 @@ export function ModalDialogHost() {
       if (dialog.type === "confirm") dialog.resolve(false);
       else if (dialog.type === "prompt") dialog.resolve(null);
       else dialog.resolve();
+      return;
+    }
+
+    if (event.key !== "Tab") return;
+    const focusable = dialogRef.current?.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR);
+    if (!focusable || focusable.length === 0) return;
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first.focus();
     }
   };
 
@@ -88,8 +114,18 @@ export function ModalDialogHost() {
       : translateOr(validationError.messageKey, validationError.fallback, validationError.params);
 
   return (
-    <div className="modal-backdrop app-dialog-backdrop" role="dialog" aria-modal="true" onKeyDown={handleKeyDown}>
-      <div className={`app-dialog-card modal ${dialog.type === "confirm" && dialog.options.danger ? "is-danger" : ""}`}>
+    <div
+      className="modal-backdrop app-dialog-backdrop"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby={titleId}
+      aria-describedby={hasMessage ? messageId : undefined}
+      onKeyDown={handleKeyDown}
+    >
+      <div
+        ref={dialogRef}
+        className={`app-dialog-card modal ${dialog.type === "confirm" && dialog.options.danger ? "is-danger" : ""}`}
+      >
         <div className="app-dialog-header">
           <div className="app-dialog-title-group">
             {dialog.type === "confirm" ? (
@@ -113,7 +149,7 @@ export function ModalDialogHost() {
                 )}
               </div>
             )}
-            <h3>{title}</h3>
+            <h3 id={titleId}>{title}</h3>
           </div>
           <button
             className="app-dialog-close-btn"
@@ -123,13 +159,14 @@ export function ModalDialogHost() {
               else dialog.resolve();
             }}
             title={t("dialog.close")}
+            aria-label={t("dialog.close")}
           >
             <X size={16} />
           </button>
         </div>
 
         <div className="app-dialog-body">
-          {hasMessage ? <p className="app-dialog-message">{message}</p> : null}
+          {hasMessage ? <p className="app-dialog-message" id={messageId}>{message}</p> : null}
 
           {dialog.type === "prompt" ? (
             <div className="app-dialog-prompt-field">

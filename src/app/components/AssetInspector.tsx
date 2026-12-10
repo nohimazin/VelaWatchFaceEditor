@@ -32,6 +32,7 @@ import {
 } from "../editor/manifestEditorSchema";
 import { useEditorStore, type Selection } from "../store/editorStore";
 import { dialogManager } from "../core/dialog";
+import { formatLocaleDecimal } from "../core/format";
 import {
   deleteResourceFile,
   writeResourceTextFile,
@@ -191,13 +192,10 @@ export function isTextAsset(path: string, blob?: Blob): boolean {
   return false;
 }
 
-/** 固定小数桁を現在の言語の表記で整形する。 */
+/** 固定小数桁を現在の言語の表記で整形する。言語未指定時は既定の toFixed を使う。 */
 function formatDecimal(value: number, language: Language | undefined, digits: number): string {
   if (!language) return value.toFixed(digits);
-  return new Intl.NumberFormat(language, {
-    minimumFractionDigits: digits,
-    maximumFractionDigits: digits,
-  }).format(value);
+  return formatLocaleDecimal(value, language, digits);
 }
 
 export function formatFileSizeKB(bytes: number, language?: Language): string {
@@ -732,9 +730,7 @@ export const AssetInspector = memo(function AssetInspector({
                       <strong>{formatBytes(conversionResult.targetSize, language)}</strong>
                     </span>
                     <span className="asset-convert-result-ratio">
-                      {conversionResult.compressionRatio <= 0
-                        ? `${conversionResult.compressionRatio.toFixed(1)}%`
-                        : `+${conversionResult.compressionRatio.toFixed(1)}%`}
+                      {`${conversionResult.compressionRatio > 0 ? "+" : ""}${formatDecimal(conversionResult.compressionRatio, language, 1)}%`}
                     </span>
                   </div>
 

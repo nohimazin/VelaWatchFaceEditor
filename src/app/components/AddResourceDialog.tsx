@@ -21,9 +21,9 @@ export function AddResourceDialog({ open, onClose }: AddResourceDialogProps) {
 
   return (
     <div className="modal-backdrop" role="presentation" onPointerDown={onClose}>
-      <section className="modal resource-dialog" role="dialog" aria-modal="true" onPointerDown={(event) => event.stopPropagation()}>
+      <section className="modal resource-dialog" role="dialog" aria-modal="true" aria-labelledby="add-resource-title" onPointerDown={(event) => event.stopPropagation()}>
         <header className="modal-header">
-          <h2>{t("sidebar.addResource")}</h2>
+          <h2 id="add-resource-title">{t("sidebar.addResource")}</h2>
           <button className="icon-button" onClick={onClose} aria-label={t("common.close")}><X size={18} /></button>
         </header>
         <div className="resource-dialog-body">
