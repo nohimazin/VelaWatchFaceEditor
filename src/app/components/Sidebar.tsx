@@ -222,6 +222,8 @@ function AssetTreeBranch({
           onClick={() => onToggleFolder(node.path)}
           onDoubleClick={(event) => event.stopPropagation()}
           title={isCollapsed ? t("common.expand") : t("common.collapse")}
+          aria-label={isCollapsed ? t("common.expand") : t("common.collapse")}
+          aria-expanded={!isCollapsed}
         >
           {isCollapsed ? <ChevronRight size={14} /> : <ChevronDown size={14} />}
         </button>
@@ -357,7 +359,7 @@ const AssetTreeFileRow = memo(function AssetTreeFileRow({
       className={`asset-tree-file${isSelected ? " is-selected" : ""}`}
       style={{ paddingLeft: 30 + depth * 14 }}
       draggable
-      aria-selected={isSelected}
+      aria-current={isSelected ? "true" : undefined}
       onClick={(event) => onSelectFile(asset.path, event)}
       onDragStart={(event) => onStartFileDrag(asset.path, event)}
       onDragEnd={onEndFileDrag}

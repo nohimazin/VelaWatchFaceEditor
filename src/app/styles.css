@@ -115,7 +115,8 @@ button {
 
 button:focus-visible,
 input:focus-visible,
-select:focus-visible {
+select:focus-visible,
+textarea:focus-visible {
   outline: 2px solid var(--teal);
   outline-offset: 1px;
 }
@@ -123,6 +124,18 @@ select:focus-visible {
 button:disabled {
   cursor: not-allowed !important;
   opacity: 0.42;
+}
+
+/* 尊重系统的“减少动态效果”设置 */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 
 .project-start-screen {
@@ -4137,7 +4150,8 @@ button.directory-gate-button:disabled {
   transform-origin: 0 0;
 }
 
-.combobox-option:hover {
+.combobox-option:hover,
+.combobox-option.is-active {
   background: white;
   border-color: #ddd9d1;
 }

@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { memo, useCallback, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { ArrowUpRight, Calculator, ChevronDown, ChevronRight, File, Folder, RefreshCw, Search, X } from "lucide-react";
 import { RESOURCE_DEFINITION_MAP, type FieldDefinition } from "../editor/manifestEditorSchema";
@@ -59,6 +59,9 @@ export function ComboboxInput({ id, value, options, placeholder, disabled = fals
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const listboxId = useId();
+  const [activeIndex, setActiveIndex] = useState(-1);
+  const optionId = (index: number) => `${listboxId}-option-${index}`;
 
   useEffect(() => {
     if (!open) return;
@@ -82,13 +85,71 @@ export function ComboboxInput({ id, value, options, placeholder, disabled = fals
   }, [open, options]);
 
   const query = value.trim().toLowerCase();
-  const filtered = query
-    ? resolvedOptions.filter((option) =>
-        (option.label ?? option.value).toLowerCase().includes(query)
-        || option.detail?.toLowerCase().includes(query)
-      )
-    : resolvedOptions;
+  const filtered = useMemo(() => {
+    if (!query) return resolvedOptions;
+    return resolvedOptions.filter((option) =>
+      (option.label ?? option.value).toLowerCase().includes(query)
+      || option.detail?.toLowerCase().includes(query)
+    );
+  }, [query, resolvedOptions]);
   const displayOptions = (filtered.length > 0 || !query) ? filtered : resolvedOptions;
+
+  useEffect(() => {
+    if (!open) {
+      setActiveIndex(-1);
+      return;
+    }
+    setActiveIndex((current) => {
+      if (current >= 0 && current < displayOptions.length) return current;
+      const selected = displayOptions.findIndex((option) => option.value === value);
+      return selected >= 0 ? selected : displayOptions.length > 0 ? 0 : -1;
+    });
+  }, [open, displayOptions, value]);
+
+  const selectOption = (option: ComboboxOption) => {
+    onChange(option.value);
+    setOpen(false);
+    inputRef.current?.focus();
+  };
+
+  const handleInputKeyDown = (event: ReactKeyboardEvent<HTMLInputElement>) => {
+    switch (event.key) {
+      case "ArrowDown":
+      case "ArrowUp": {
+        event.preventDefault();
+        if (!open) {
+          setOpen(true);
+          return;
+        }
+        if (displayOptions.length === 0) return;
+        const delta = event.key === "ArrowDown" ? 1 : -1;
+        setActiveIndex((current) => {
+          const base = current < 0 ? (delta > 0 ? -1 : 0) : current;
+          return (base + delta + displayOptions.length) % displayOptions.length;
+        });
+        return;
+      }
+      case "Enter": {
+        if (!open) return;
+        const option = displayOptions[activeIndex];
+        if (!option) return;
+        event.preventDefault();
+        selectOption(option);
+        return;
+      }
+      case "Escape":
+        if (open) {
+          event.preventDefault();
+          setOpen(false);
+        }
+        return;
+      case "Tab":
+        if (open) setOpen(false);
+        return;
+      default:
+        return;
+    }
+  };
 
   const showClear = open && Boolean(value) && !disabled;
 
@@ -99,11 +160,21 @@ export function ComboboxInput({ id, value, options, placeholder, disabled = fals
         ref={inputRef}
         className="combobox-input"
         type="text"
+        role="combobox"
+        aria-autocomplete="list"
+        aria-expanded={open}
+        aria-controls={open ? listboxId : undefined}
+        aria-activedescendant={open && activeIndex >= 0 ? optionId(activeIndex) : undefined}
         value={value}
         disabled={disabled}
         placeholder={placeholder}
         onFocus={() => setOpen(true)}
-        onChange={(event) => onChange(event.target.value)}
+        onChange={(event) => {
+          onChange(event.target.value);
+          setOpen(true);
+          setActiveIndex(0);
+        }}
+        onKeyDown={handleInputKeyDown}
       />
       {showClear ? (
         <button
@@ -134,23 +205,23 @@ export function ComboboxInput({ id, value, options, placeholder, disabled = fals
         <ChevronDown size={15} />
       </button>
       {open ? (
-        <div className="combobox-popup" role="listbox">
+        <div className="combobox-popup" role="listbox" id={listboxId}>
           {resolvedOptions.length === 0 ? (
             <div className="combobox-empty">{t("inspector.noReference")}</div>
           ) : displayOptions.length === 0 ? (
             <div className="combobox-empty">{t("inspector.noMatch")}</div>
           ) : (
-            displayOptions.map((option) => (
+            displayOptions.map((option, index) => (
               <button
                 key={option.value}
+                id={optionId(index)}
                 type="button"
                 role="option"
                 aria-selected={option.value === value}
-                className={`combobox-option${option.preview ? " has-preview" : ""}${option.value === value ? " is-selected" : ""}`}
-                onClick={() => {
-                  onChange(option.value);
-                  setOpen(false);
-                }}
+                tabIndex={-1}
+                className={`combobox-option${option.preview ? " has-preview" : ""}${option.value === value ? " is-selected" : ""}${index === activeIndex ? " is-active" : ""}`}
+                onMouseEnter={() => setActiveIndex(index)}
+                onClick={() => selectOption(option)}
               >
                 {option.preview ? <span className="combobox-option-preview">{option.preview}</span> : null}
                 <span className="combobox-option-label">{option.label ?? option.value}</span>
@@ -251,6 +322,7 @@ export function AssetPathSelect({ field, value, project, onChange, disabled = fa
   const [filter, setFilter] = useState("");
   const [expandedFolders, setExpandedFolders] = useState<Set<string>>(() => new Set());
   const rootRef = useRef<HTMLDivElement>(null);
+  const popupId = useId();
 
   useEffect(() => {
     if (!open) return;
@@ -346,7 +418,8 @@ export function AssetPathSelect({ field, value, project, onChange, disabled = fa
         className={`asset-picker-trigger${value ? " has-value" : ""}`}
         disabled={disabled}
         aria-expanded={open}
-        aria-haspopup="listbox"
+        aria-haspopup="dialog"
+        aria-controls={open ? popupId : undefined}
         onClick={() => setOpen((current) => {
           const next = !current;
           if (next) expandSelectedPath();
@@ -366,11 +439,11 @@ export function AssetPathSelect({ field, value, project, onChange, disabled = fa
         <ChevronDown className="asset-picker-caret" size={15} />
       </button>
       {open ? (
-        <div className="asset-picker-popup" role="listbox">
+        <div className="asset-picker-popup" role="dialog" id={popupId} aria-label={t("inspector.chooseFile")}>
           <label className="asset-picker-filter">
             <Search size={14} />
-            <input value={filter} onChange={(event) => setFilter(event.target.value)} placeholder={t("inspector.filterFiles")} autoFocus />
-            {filter ? <button type="button" onClick={() => setFilter("")} title={t("inspector.clearFilter")}><X size={13} /></button> : null}
+            <input value={filter} onChange={(event) => setFilter(event.target.value)} placeholder={t("inspector.filterFiles")} aria-label={t("inspector.filterFiles")} autoFocus />
+            {filter ? <button type="button" onClick={() => setFilter("")} title={t("inspector.clearFilter")} aria-label={t("inspector.clearFilter")}><X size={13} /></button> : null}
           </label>
           <div className="asset-picker-results">
             {(() => {
@@ -385,6 +458,7 @@ export function AssetPathSelect({ field, value, project, onChange, disabled = fa
                         type="button"
                         className="asset-picker-group-label asset-picker-folder-toggle"
                         style={{ paddingLeft: 8 + depth * 14 }}
+                        aria-expanded={expanded}
                         onClick={() => setExpandedFolders((current) => {
                           const next = new Set(current);
                           if (next.has(node.path)) next.delete(node.path);
@@ -403,8 +477,7 @@ export function AssetPathSelect({ field, value, project, onChange, disabled = fa
                         <button
                           key={entry.path}
                           type="button"
-                          role="option"
-                          aria-selected={entry.path === value}
+                          aria-current={entry.path === value ? "true" : undefined}
                           className={`asset-picker-option${entry.path === value ? " is-selected" : ""}`}
                           style={{ paddingLeft: 24 + depth * 14 }}
                           onClick={() => { onChange(entry.path); setOpen(false); }}
