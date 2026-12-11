@@ -635,7 +635,7 @@ function ChildEditor({
     if (resource.type === "Translation") {
       const used = new Set(resource.children.map((child) => child.attrs.language));
       const language = childDefinition.fields.find((field) => field.key === "language")?.options?.find((entry) => !used.has(entry)) ?? "zh_CN";
-      return { language, str: "文本" };
+      return { language, str: t("inspector.text") };
     }
     return { ref: "" };
   };

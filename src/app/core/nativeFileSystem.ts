@@ -4,6 +4,8 @@
  * 使得现有的表盘工程 I/O、资源管理等模块能零改造直接在桌面端运行，并提供真实操作系统绝对物理路径。
  */
 
+import { t } from "../i18n";
+
 export interface NativeDirEntry {
   name: string;
   is_dir: boolean;
@@ -41,7 +43,7 @@ export async function invokeTauri<T>(cmd: string, args: Record<string, unknown> 
   if (win?.__TAURI__?.core?.invoke) {
     return win.__TAURI__.core.invoke(cmd, args);
   }
-  throw new Error(`当前环境非 Tauri 桌面端，无法调用 ${cmd}`);
+  throw new Error(t("error.nonTauriInvoke", { cmd }));
 }
 
 /**
@@ -95,7 +97,7 @@ class TauriWritableFileStream implements FileSystemWritableFileStream {
     } else if (data && typeof data === "object" && "data" in data) {
       return this.write((data as { data: FileSystemWriteChunkType }).data);
     } else {
-      throw new Error("不支持的文件写入类型");
+      throw new Error(t("error.unsupportedWriteType"));
     }
     this.buffer.push(bytes);
   }
@@ -127,7 +129,7 @@ class TauriWritableFileStream implements FileSystemWritableFileStream {
   }
 
   getWriter(): WritableStreamDefaultWriter<FileSystemWriteChunkType> {
-    throw new Error("getWriter 未实现");
+    throw new Error(t("error.getWriterUnimplemented"));
   }
 
   abortStream(): Promise<void> {
@@ -188,7 +190,7 @@ export class TauriFileHandle implements FileSystemFileHandle {
   }
 
   async createSyncAccessHandle(): Promise<FileSystemSyncAccessHandle> {
-    throw new Error("createSyncAccessHandle 未实现");
+    throw new Error(t("error.syncAccessUnimplemented"));
   }
 }
 
@@ -228,7 +230,7 @@ export class TauriDirectoryHandle {
     } else {
       const check = await invokeTauri<PathExistsResult>("native_fs_check_exists", { path: childPath });
       if (!check.exists || !check.is_dir) {
-        throw new DOMException(`未找到子目录: ${name}`, "NotFoundError");
+        throw new DOMException(t("error.subdirectoryNotFound", { name }), "NotFoundError");
       }
     }
     return new TauriDirectoryHandle(childPath, name) as unknown as FileSystemDirectoryHandle;
@@ -241,7 +243,7 @@ export class TauriDirectoryHandle {
       if (options?.create) {
         await invokeTauri("native_fs_write_file", { path: childPath, content: [] });
       } else {
-        throw new DOMException(`未找到文件: ${name}`, "NotFoundError");
+        throw new DOMException(t("error.fileNotFound", { name }), "NotFoundError");
       }
     }
     return new TauriFileHandle(childPath, name) as unknown as FileSystemFileHandle;

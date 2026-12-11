@@ -1,5 +1,10 @@
 import { invokeTauri, isTauriApp } from "./nativeFileSystem";
 import { t } from "../i18n";
+import { useLanguageStore } from "../i18n/languageStore";
+
+function currentLocale(): string {
+  return useLanguageStore.getState().language;
+}
 
 export interface AdbDevice {
   id: string;
@@ -40,7 +45,7 @@ export async function checkAdbEnvironment(): Promise<AdbEnvironmentStatus> {
   }
 
   try {
-    const version = await invokeTauri<string>("adb_check_environment");
+    const version = await invokeTauri<string>("adb_check_environment", { locale: currentLocale() });
     return {
       available: true,
       version,
@@ -62,7 +67,7 @@ export async function listAdbDevices(): Promise<AdbDevice[]> {
   }
 
   try {
-    return await invokeTauri<AdbDevice[]>("adb_list_devices");
+    return await invokeTauri<AdbDevice[]>("adb_list_devices", { locale: currentLocale() });
   } catch (err) {
     console.warn("获取 ADB 设备列表失败:", err);
     return [];
@@ -92,6 +97,7 @@ export async function deployWatchfaceToDevice(options: AdbDeployOptions): Promis
         rebuild_index: options.rebuildIndex ?? true,
         reboot: options.reboot ?? true,
       },
+      locale: currentLocale(),
     });
   } catch (err) {
     const errMsg = err instanceof Error ? err.message : String(err);

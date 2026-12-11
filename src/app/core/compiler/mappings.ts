@@ -1,5 +1,6 @@
 import type { DeviceDataSourceDefinition } from "../../device-definition";
 import { JUMP_APPS, TRANSLATION_LANGUAGES } from "../../format-definition/manifestFormat";
+import { t } from "../../i18n";
 
 export { TRANSLATION_LANGUAGES };
 
@@ -26,24 +27,27 @@ export const JUMP_APP_CODES: Readonly<Record<string, number>> = {
 const missingJumpAppCodes = JUMP_APPS.filter((name) => JUMP_APP_CODES[name] === undefined);
 const unknownJumpAppCodes = Object.keys(JUMP_APP_CODES).filter((name) => !JUMP_APPS.includes(name));
 if (missingJumpAppCodes.length > 0 || unknownJumpAppCodes.length > 0) {
-  throw new Error(`jumpApp 格式定义与编译映射不一致：缺少 ${missingJumpAppCodes.join(",") || "无"}；多余 ${unknownJumpAppCodes.join(",") || "无"}`);
+  throw new Error(t("error.jumpAppMappingMismatch", {
+    missing: missingJumpAppCodes.join(",") || "-",
+    extra: unknownJumpAppCodes.join(",") || "-",
+  }));
 }
 
 export function parseHexBytes(value: string): Uint8Array {
-  if (!/^(?:[0-9a-fA-F]{2})+$/.test(value)) throw new Error(`十六进制数据必须为偶数长度：${value}`);
+  if (!/^(?:[0-9a-fA-F]{2})+$/.test(value)) throw new Error(t("error.hexOddLength", { value }));
   return Uint8Array.from({ length: value.length / 2 }, (_, index) => Number.parseInt(value.slice(index * 2, index * 2 + 2), 16));
 }
 
 export function encodeDataSource(source: string, definition: DeviceDataSourceDefinition): Uint8Array {
   const rawCode = /^(?:[0-9a-fA-F]{2})+$/.test(source);
-  if (rawCode && !definition.allowRawCodes) throw new Error(`设备不允许直接使用十六进制数据源：${source}`);
+  if (rawCode && !definition.allowRawCodes) throw new Error(t("error.rawCodesDisallowed", { source }));
   const code = rawCode ? source : definition.codeOverrides[source] ?? definition.codes[source];
-  if (!code) throw new Error(`设备数据源定义中不存在：${source}`);
+  if (!code) throw new Error(t("error.dataSourceNotDefined", { source }));
   if (!rawCode && (definition.exclude.includes(source)
     || (definition.policy === "allow-list" && !definition.include.includes(source)))) {
-    throw new Error(`设备不支持数据源：${source}`);
+    throw new Error(t("error.dataSourceUnsupported", { source }));
   }
   const bytes = parseHexBytes(code);
-  if (bytes.length !== 2) throw new Error(`此资源的数据源必须编码为 2 字节：${source}`);
+  if (bytes.length !== 2) throw new Error(t("error.dataSourceNotTwoBytes", { source }));
   return bytes;
 }

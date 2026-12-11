@@ -288,7 +288,7 @@ export async function generateThemePreviews(
       const theme = targetThemes[index];
       const stage = stages[index];
       if (!theme || !stage) continue;
-      const themeName = theme.attrs.name?.trim() || (theme.attrs.type === "AOD" ? "息屏" : `主题${index + 1}`);
+      const themeName = theme.attrs.name?.trim() || (theme.attrs.type === "AOD" ? "aod" : `theme${index + 1}`);
       const kind = theme.attrs.type === "AOD" ? "aod" : "normal";
       const resourceName = `_preview_${sanitizeFileName(themeName)}_${kind}`;
       const fileName = `${resourceName}.png`;

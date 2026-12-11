@@ -1,4 +1,6 @@
 import { WatchfaceCompileError, type CompileInput, type CompileOptions, type CompileProgress, type CompileResult } from "./types";
+import { t, type Language } from "../../i18n";
+import { useLanguageStore } from "../../i18n/languageStore";
 
 interface WorkerMessage {
   id: number;
@@ -6,6 +8,13 @@ interface WorkerMessage {
   progress?: CompileProgress;
   result?: CompileResult;
   error?: { message: string; diagnostics: WatchfaceCompileError["diagnostics"] };
+}
+
+interface WorkerRequest {
+  id: number;
+  input: CompileInput;
+  options: CompileOptions;
+  language: Language;
 }
 
 let requestId = 0;
@@ -25,12 +34,12 @@ export function compileWatchfaceInWorker(
     };
     const abort = () => {
       finish();
-      reject(new DOMException("已取消构建", "AbortError"));
+      reject(new DOMException(t("error.cancelledBuild"), "AbortError"));
     };
     signal?.addEventListener("abort", abort, { once: true });
     worker.onerror = (event) => {
       finish();
-      reject(new WatchfaceCompileError(event.message || "编译 Worker 运行失败", []));
+      reject(new WatchfaceCompileError(event.message || t("error.workerFailed"), []));
     };
     worker.onmessage = (event: MessageEvent<WorkerMessage>) => {
       if (event.data.id !== id) return;
@@ -40,8 +49,14 @@ export function compileWatchfaceInWorker(
       }
       finish();
       if (event.data.kind === "result" && event.data.result) resolve(event.data.result);
-      else reject(new WatchfaceCompileError(event.data.error?.message ?? "表盘编译失败", event.data.error?.diagnostics ?? []));
+      else reject(new WatchfaceCompileError(event.data.error?.message ?? t("error.compileFailed"), event.data.error?.diagnostics ?? []));
     };
-    worker.postMessage({ id, input, options });
+    const request: WorkerRequest = {
+      id,
+      input,
+      options,
+      language: useLanguageStore.getState().language,
+    };
+    worker.postMessage(request);
   });
 }

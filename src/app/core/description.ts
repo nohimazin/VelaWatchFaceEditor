@@ -5,6 +5,7 @@ import {
   type Attributes,
   type WatchfaceProject,
 } from "./model";
+import { t } from "../i18n";
 
 const DESCRIPTION_ORDER = [
   "shape",
@@ -44,15 +45,15 @@ function escapeXml(value: string): string {
 export function parseDescription(xml: string): Attributes {
   const document = new DOMParser().parseFromString(xml, "application/xml");
   const parserError = document.querySelector("parsererror");
-  if (parserError) throw new Error(`description.xml 解析失败：${parserError.textContent ?? "未知错误"}`);
+  if (parserError) throw new Error(t("error.descriptionParse", { detail: parserError.textContent ?? t("error.unknown") }));
   if (document.documentElement.tagName !== "watch") {
-    throw new Error("description.xml 根元素必须为 watch");
+    throw new Error(t("error.descriptionRoot"));
   }
 
   const values: Attributes = {};
   for (const node of Array.from(document.documentElement.children)) {
-    if (node.children.length > 0) throw new Error(`description.xml 的 ${node.tagName} 必须为文本字段`);
-    if (node.tagName in values) throw new Error(`description.xml 包含重复字段：${node.tagName}`);
+    if (node.children.length > 0) throw new Error(t("error.descriptionTextField", { tag: node.tagName }));
+    if (node.tagName in values) throw new Error(t("error.descriptionDuplicate", { tag: node.tagName }));
     values[node.tagName] = node.textContent ?? "";
   }
   return values;

@@ -1,3 +1,5 @@
+import { t } from "../../i18n";
+
 export async function resourceBinExists(directory: FileSystemDirectoryHandle): Promise<boolean> {
   try {
     await directory.getFileHandle("resource.bin");
@@ -30,13 +32,13 @@ export async function writeResourceBin(
   bytes: Uint8Array,
   signal?: AbortSignal,
 ): Promise<void> {
-  if (signal?.aborted) throw new DOMException("已取消写入", "AbortError");
+  if (signal?.aborted) throw new DOMException(t("error.cancelledWrite"), "AbortError");
   const handle = await directory.getFileHandle("resource.bin", { create: true });
   const writable = await handle.createWritable();
   let rejectAbort: ((reason: DOMException) => void) | undefined;
   const aborted = new Promise<never>((_resolve, reject) => { rejectAbort = reject; });
   const abort = () => {
-    void writable.abort().finally(() => rejectAbort?.(new DOMException("已取消写入", "AbortError")));
+    void writable.abort().finally(() => rejectAbort?.(new DOMException(t("error.cancelledWrite"), "AbortError")));
   };
   signal?.addEventListener("abort", abort, { once: true });
   try {

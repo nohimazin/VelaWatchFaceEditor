@@ -1,5 +1,6 @@
 import { createId, normalizePath, refName, type Diagnostic, type WatchfaceProject, type WatchfaceResource } from "../model";
 import { diagnosticMessageKey } from "../diagnosticI18n";
+import { t } from "../../i18n";
 import { getWidgetEffectiveSize } from "../measure";
 import { supportsManifestAttribute, supportsManifestAttributeValue, supportsManifestResource } from "../../device-definition";
 import { FORMAT_RESOURCE_DEFINITION_MAP, FORMAT_STRUCTURE, getResourceChildDefinition } from "../../format-definition/manifestFormat";
@@ -90,28 +91,28 @@ function diagnostic(code: string, message: string, location: string): Diagnostic
   return { id: createId("compile"), severity: "error", code, message, messageKey: diagnosticMessageKey(code), messageParams: code === "compile-error" ? { detail: message } : undefined, location };
 }
 
-function compileFailure(error: unknown, location = "编译"): WatchfaceCompileError {
+function compileFailure(error: unknown, location = t("build.title")): WatchfaceCompileError {
   if (error instanceof WatchfaceCompileError) return error;
-  const message = error instanceof Error ? error.message : "表盘编译失败";
+  const message = error instanceof Error ? error.message : t("error.compileFailed");
   return new WatchfaceCompileError(message, [diagnostic("compile-error", message, location)]);
 }
 
 function numeric(value: string | undefined, fallback = 0): number {
   if (value === undefined || value === "") return fallback;
   const parsed = Number(value);
-  if (!Number.isFinite(parsed)) throw new Error(`数值无效：${value}`);
+  if (!Number.isFinite(parsed)) throw new Error(t("error.invalidNumber", { value }));
   return parsed;
 }
 
 function imageFormat(resource: WatchfaceResource): ImageFormat {
   const format = resource.attrs.format ?? "RGBA32";
-  if (format !== "RGBA32" && format !== "RGB565A8" && format !== "indexed8") throw new Error(`未知图片格式 ${format}`);
+  if (format !== "RGBA32" && format !== "RGB565A8" && format !== "indexed8") throw new Error(t("error.unknownImageFormat", { format }));
   return format;
 }
 
 function compressionMethod(resource: WatchfaceResource): CompressionMethod {
   const method = resource.attrs.compressMethod ?? "RLEReversed";
-  if (method !== "RLEReversed" && method !== "None") throw new Error(`未知压缩方式 ${method}`);
+  if (method !== "RLEReversed" && method !== "None") throw new Error(t("error.unknownCompression", { method }));
   return method;
 }
 
@@ -120,7 +121,7 @@ function parseColorTable(value: string | undefined, attribute: string): Uint8Arr
   const colors = value.split(",").map((color) => color.trim());
   const bytes = new Uint8Array(colors.length * 4);
   colors.forEach((color) => {
-    if (!/^#[0-9a-fA-F]{6}$/.test(color)) throw new Error(`${attribute} 包含无效颜色：${color}`);
+    if (!/^#[0-9a-fA-F]{6}$/.test(color)) throw new Error(t("error.invalidColor", { attribute, color }));
   });
   for (let index = 0; index < colors.length; index += 1) {
     const color = colors[index]!;
@@ -254,7 +255,7 @@ function reachableResources(
   const result = new Set<IndexedResource>();
   const visit = (name: string): void => {
     const entries = allByName.get(name);
-    if (!entries || entries.length === 0) throw new Error(`引用了不存在的资源 @${name}`);
+    if (!entries || entries.length === 0) throw new Error(t("error.missingResourceRef", { name }));
     for (const entry of entries) {
       if (result.has(entry)) continue;
       result.add(entry);
@@ -275,8 +276,8 @@ function previewKey(faceIndex: number): string {
 
 function encodeFileResource(resource: WatchfaceResource, content: Uint8Array): Uint8Array {
   const filename = new TextEncoder().encode(resource.attrs.filename ?? "");
-  if (filename.length > 255) throw new Error(`File filename 超过 255 字节：${resource.attrs.filename}`);
-  if (content.length > 0xff_ffff) throw new Error(`File 内容超过 16 MiB：${resource.attrs.filename}`);
+  if (filename.length > 255) throw new Error(t("error.imageTooLarge", { name: resource.attrs.filename ?? "" }));
+  if (content.length > 0xff_ffff) throw new Error(t("error.fileTooLarge", { name: resource.attrs.filename ?? "" }));
   const result = new Uint8Array(20 + filename.length + content.length);
   writeUint24(result, 0, content.length);
   result[3] = filename.length;
@@ -301,7 +302,7 @@ async function sha256(bytes: Uint8Array): Promise<string> {
 }
 
 function encodeBackgroundColor(value: string): number {
-  if (!/^#[0-9a-fA-F]{6}$/.test(value)) throw new Error(`无效 bgColor：${value}`);
+  if (!/^#[0-9a-fA-F]{6}$/.test(value)) throw new Error(t("error.invalidBgColor", { value }));
   const red = Number.parseInt(value.slice(1, 3), 16);
   const green = Number.parseInt(value.slice(3, 5), 16);
   const blue = Number.parseInt(value.slice(5, 7), 16);
@@ -311,35 +312,35 @@ function encodeBackgroundColor(value: string): number {
 function projectVersionByte(version: string): number {
   const segments = version.trim().split(".");
   const patch = segments.at(-1) ?? "";
-  if (!/^\d+$/.test(patch)) throw new Error(`项目版本号无效：${version}`);
+  if (!/^\d+$/.test(patch)) throw new Error(t("error.invalidVersion", { version }));
   const value = Number(patch);
-  if (value > 0xff) throw new Error(`项目版本号末段超过 255：${version}`);
+  if (value > 0xff) throw new Error(t("error.versionSegment", { version }));
   return value;
 }
 
 function assertDeviceCapabilities(input: CompileInput, options: CompileOptions): void {
   const device = options.device;
   if (input.manifestExtensions.length > 0) {
-    throw new Error(`manifest.xml 包含 ${input.manifestExtensions.length} 个尚未支持的 XML 节点，不能编译`);
+    throw new Error(t("error.unsupportedExtensions", { count: input.manifestExtensions.length }));
   }
   const assertAttributes = (attrs: Record<string, string>, target: string, known: ReadonlySet<string>): void => {
     for (const [attribute, value] of Object.entries(attrs)) {
-      if (!known.has(attribute)) throw new Error(`${target}.${attribute} 尚未进入 manifest.xml 格式规范`);
-      if (!supportsManifestAttribute(device, target, attribute)) throw new Error(`设备 ${device.deviceType} 不支持 ${target}.${attribute}`);
+      if (!known.has(attribute)) throw new Error(t("error.notInSpec", { target, attribute }));
+      if (!supportsManifestAttribute(device, target, attribute)) throw new Error(t("error.deviceNotSupportAttr", { device: device.deviceType, target, attribute }));
       if (!supportsManifestAttributeValue(device, target, attribute, value)) {
-        throw new Error(`设备 ${device.deviceType} 尚未验证 ${target}.${attribute}=${value} 的二进制编码`);
+        throw new Error(t("error.unverifiedAttr", { device: device.deviceType, target, attribute, value }));
       }
     }
   };
   if (input.watchface.width && Number(input.watchface.width) !== device.display.width) {
-    throw new Error(`Watchface.width 必须等于设备宽度 ${device.display.width}`);
+    throw new Error(t("error.widthMismatch", { width: device.display.width }));
   }
   if (input.watchface.height && Number(input.watchface.height) !== device.display.height) {
-    throw new Error(`Watchface.height 必须等于设备高度 ${device.display.height}`);
+    throw new Error(t("error.heightMismatch", { height: device.display.height }));
   }
   assertAttributes(input.watchface, "Watchface", new Set(FORMAT_STRUCTURE.root.fields.map((field) => field.key)));
   for (const resource of input.resources) {
-    if (!supportsManifestResource(device, resource.type)) throw new Error(`设备 ${device.deviceType} 不支持资源类型 ${resource.type}`);
+    if (!supportsManifestResource(device, resource.type)) throw new Error(t("error.unsupportedResourceType", { device: device.deviceType, type: resource.type }));
     const definition = FORMAT_RESOURCE_DEFINITION_MAP[resource.type];
     assertAttributes(resource.attrs, resource.type, new Set(definition.fields.map((field) => field.key)));
     for (const child of resource.children) {
@@ -370,22 +371,22 @@ export async function compileWatchface(
   onProgress?: ProgressListener,
 ): Promise<CompileResult> {
   try {
-    if (options.device.system !== "vela") throw new Error(`设备 ${options.device.deviceType} 不是 Vela 设备`);
+    if (options.device.system !== "vela") throw new Error(t("error.notVelaDevice", { device: options.device.deviceType }));
     assertDeviceCapabilities(input, options);
     onProgress?.({ stage: "prepare", completed: 0, total: 1 });
     const { indexed, byName, allByName } = indexResources(input.resources, input.watchface.colorGroupTable);
     const resolveReference = (value: string | undefined, expectedType?: number): { index: number; type: number } => {
       const entry = byName.get(refName(value));
-      if (!entry) throw new Error(`引用了不存在的资源 ${value ?? ""}`);
+      if (!entry) throw new Error(t("error.missingResource", { name: value ?? "" }));
       if (expectedType !== undefined && entry.type !== expectedType) {
-        throw new Error(`${value} 必须引用 type ${expectedType}，实际为 type ${entry.type}`);
+        throw new Error(t("error.wrongResourceType", { value: value ?? "", expected: expectedType, actual: entry.type }));
       }
       return { index: entry.index, type: entry.type };
     };
     const imageEntries = indexed.filter((entry) => entry.type === 2 || entry.type === 3);
     const recolorTable = parseColorTable(input.watchface.recolorTable, "recolorTable");
     const colorGroupTable = parseColorTable(input.watchface.colorGroupTable, "colorGroupTable");
-    if (recolorTable.length && colorGroupTable.length) throw new Error("recolorTable 与 colorGroupTable 不能同时使用");
+    if (recolorTable.length && colorGroupTable.length) throw new Error(t("error.exclusiveTables"));
     const colorTable = recolorTable.length ? recolorTable : colorGroupTable;
     const recolorCount = input.watchface.recolorTable?.split(",").length ?? 0;
     const colorGroupCount = input.watchface.colorGroupTable?.split(",").length ?? 0;
@@ -401,7 +402,7 @@ export async function compileWatchface(
       const existing = decodedImages.get(normalized);
       if (existing) return existing;
       const blob = input.assets[normalized];
-      if (!blob) throw new Error(`找不到图片文件 ${path}`);
+      if (!blob) throw new Error(t("error.missingImageFile", { path }));
       const image = await decodePng(blob, path);
       decodedImages.set(normalized, image);
       decodedCount += 1;
@@ -445,7 +446,7 @@ export async function compileWatchface(
         case "Sprite": bytes = encodeSprite(resource, resolveReference); break;
         case "File": {
           const blob = input.assets[normalizePath(resource.attrs.filename)];
-          if (!blob) throw new Error(`找不到附加文件 ${resource.attrs.filename}`);
+          if (!blob) throw new Error(t("error.missingAttachedFile", { name: resource.attrs.filename ?? "" }));
           bytes = encodeFileResource(resource, await readBlobBytes(blob));
           break;
         }
@@ -464,7 +465,7 @@ export async function compileWatchface(
           bytes = encodeWidget(resource, resolveReference, effectiveSize);
           break;
         }
-        default: throw new Error(`尚未实现 ${resource.type} 的二进制编码`);
+        default: throw new Error(t("error.unimplementedResource", { type: resource.type }));
       }
       encodedResources.set(entry.payloadKey, bytes);
       encodedCount += 1;
@@ -485,7 +486,7 @@ export async function compileWatchface(
       const descriptors = Array.from({ length: ELEMENT_TYPE_COUNT }, () => [] as DescriptorPlan[]);
       theme.layouts.forEach((layout, layoutIndex) => {
         const target = byName.get(refName(layout.attrs.ref));
-        if (!target) throw new Error(`Layout 引用了不存在的资源 ${layout.attrs.ref}`);
+        if (!target) throw new Error(t("error.layoutMissingRef", { ref: layout.attrs.ref ?? "" }));
         const key = layoutKey(faceIndex, layoutIndex);
         addPayload(key, encodeLayout(target, numeric(layout.attrs.x), numeric(layout.attrs.y)));
         descriptors[0].push({ id: nextLayoutIndex, type: 0, payloadKey: key });
@@ -509,14 +510,14 @@ export async function compileWatchface(
       for (const entry of themeResources) {
         const key = entry.payloadKey;
         const encoded = encodedResources.get(key);
-        if (!encoded) throw new Error(`尚未实现可达资源 ${entry.resource.attrs.name}（${entry.resource.type}）`);
+        if (!encoded) throw new Error(t("error.unimplementedReachable", { name: entry.resource.attrs.name ?? "", type: entry.resource.type }));
         addPayload(key, encoded);
         const flags = entry.colorGroupIndex !== undefined ? (entry.colorGroupIndex << 3) : 0;
         descriptors[entry.type].push({ id: entry.index, type: entry.type, flags, payloadKey: key });
       }
       for (const table of descriptors) table.sort((left, right) => left.id - right.id || (left.flags ?? 0) - (right.flags ?? 0));
       const preview = theme.attrs.preview ? byName.get(refName(theme.attrs.preview)) : undefined;
-      if (preview && preview.type !== 2) throw new Error(`Theme preview 必须引用 Image：${theme.attrs.preview}`);
+      if (preview && preview.type !== 2) throw new Error(t("error.previewMustImage", { preview: theme.attrs.preview ?? "" }));
       return {
         name: theme.attrs.name ?? "",
         aod: theme.attrs.type === "AOD",
@@ -529,10 +530,10 @@ export async function compileWatchface(
 
     if (input.watchface.name?.startsWith("@")) {
       const translatedName = byName.get(refName(input.watchface.name));
-      if (!translatedName || translatedName.type !== 6) throw new Error("Watchface.name 必须引用 Translation");
+      if (!translatedName || translatedName.type !== 6) throw new Error(t("error.nameMustTranslation"));
       const key = translatedName.payloadKey;
       const bytes = encodedResources.get(key);
-      if (!bytes) throw new Error("找不到表盘名称 Translation 编码");
+      if (!bytes) throw new Error(t("error.missingNameTranslation"));
       addPayload(key, bytes);
     }
 
@@ -540,7 +541,7 @@ export async function compileWatchface(
       if (!face.previewKey || face.previewIndex === undefined) continue;
       const previewEntry = indexed.find((entry) => entry.type === 2 && entry.index === face.previewIndex);
       const bytes = previewEntry ? encodedResources.get(previewEntry.payloadKey) : undefined;
-      if (!bytes) throw new Error("找不到 Theme 预览图编码");
+      if (!bytes) throw new Error(t("error.missingThemePreview"));
       addPayload(face.previewKey, bytes);
     }
 
@@ -637,7 +638,7 @@ export async function compileWatchface(
         writeUint32(output, faceOffset + 12 + type * 8, descriptorOffset);
         for (const descriptor of table) {
           const payload = payloadByKey.get(descriptor.payloadKey);
-          if (!payload) throw new Error(`描述符缺少资源 ${descriptor.payloadKey}`);
+          if (!payload) throw new Error(t("error.descriptorMissing", { key: descriptor.payloadKey }));
           writeUint16(output, descriptorOffset, descriptor.id);
           output[descriptorOffset + 2] = descriptor.flags ?? 0;
           output[descriptorOffset + 3] = descriptor.type;

@@ -1,3 +1,5 @@
+import { t } from "../../i18n";
+
 const RETRY_DELAYS_MS = [80, 160, 320] as const;
 
 function isTemporarilyUnreadable(error: unknown): boolean {
@@ -17,5 +19,5 @@ export async function readBlobBytes(blob: Blob): Promise<Uint8Array> {
       await new Promise<void>((resolve) => setTimeout(resolve, RETRY_DELAYS_MS[attempt]));
     }
   }
-  throw new Error("资源文件读取重试异常结束");
+  throw new Error(t("error.blobRetryExhausted"));
 }

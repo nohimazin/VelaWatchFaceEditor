@@ -7,6 +7,7 @@ import {
   type DeviceProfile,
   type DeviceType,
 } from "./types";
+import { t } from "../i18n";
 
 const modules = import.meta.glob("./devices/*.json", {
   eager: true,
@@ -336,13 +337,13 @@ export function findDeviceProfile(device: string): DeviceProfile | undefined {
 
 export function getDeviceProfile(device: DeviceType = "O66"): DeviceProfile {
   const profile = findDeviceProfile(device);
-  if (!profile) throw new Error(`不支持设备 ${device}`);
+  if (!profile) throw new Error(t("error.unsupportedDevice", { device }));
   return profile;
 }
 
 export function getDeviceDefinition(device: DeviceType = "O66"): DeviceDefinition {
   const definition = DEVICE_DEFINITIONS.find((entry) => entry.deviceType === device);
-  if (!definition) throw new Error(`不支持设备 ${device}`);
+  if (!definition) throw new Error(t("error.unsupportedDevice", { device }));
   return definition;
 }
 

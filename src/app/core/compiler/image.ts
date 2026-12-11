@@ -1,6 +1,7 @@
 import { applyPaletteSync, buildPaletteSync, utils as imageQuantizationUtils } from "image-q";
 import { concatBytes, writeUint16, writeUint32 } from "./binary";
 import type { DecodedPng } from "./png";
+import { t } from "../../i18n";
 
 export type ImageFormat = "RGBA32" | "RGB565A8" | "indexed8";
 export type CompressionMethod = "RLEReversed" | "None" | "none";
@@ -72,7 +73,7 @@ function encodeQuantizedIndexed8Images(
     result.set(paletteData.bytes);
     quantized.getPointArray().forEach((point, pixel) => {
       const index = paletteData.indexes.get(point.uint32);
-      if (index === undefined) throw new Error("indexed8 量化结果引用了调色板外颜色");
+      if (index === undefined) throw new Error(t("error.indexed8Palette"));
       result[1024 + pixel] = index;
     });
     return result;
@@ -274,12 +275,12 @@ export function encodeImageArrayResource(
   blocks: EncodedImageBlock[],
   recolor = false,
 ): Uint8Array {
-  if (images.length === 0 || images.length !== blocks.length) throw new Error("ImageArray 没有有效图片");
+  if (images.length === 0 || images.length !== blocks.length) throw new Error(t("error.imageArrayEmpty"));
   const { width, height } = images[0];
-  if (images.some((image) => image.width !== width || image.height !== height)) throw new Error("ImageArray 中所有图片尺寸必须相同");
-  if (blocks.some((block) => block.pixelType !== blocks[0].pixelType)) throw new Error("ImageArray 中所有图片格式必须相同");
+  if (images.some((image) => image.width !== width || image.height !== height)) throw new Error(t("error.imageArraySizeMismatch"));
+  if (blocks.some((block) => block.pixelType !== blocks[0].pixelType)) throw new Error(t("error.imageArrayFormatMismatch"));
   if (blocks.some((block) => block.formatCode !== blocks[0].formatCode || block.compressionCode !== blocks[0].compressionCode)) {
-    throw new Error("ImageArray 中所有图片编码方式必须相同");
+    throw new Error(t("error.imageArrayCompressionMismatch"));
   }
   if (blocks[0].compressionCode === 0) {
     const rawLength = blocks.reduce((sum, block) => sum + block.bytes.length, 0);

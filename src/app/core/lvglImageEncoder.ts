@@ -8,6 +8,7 @@
 import { encodeImageBlock, type Indexed8Dithering } from "./compiler/image";
 import { decodeLvglImage } from "./lvglImageDecoder";
 import { decodePng } from "./compiler/png";
+import { t } from "../i18n";
 
 export interface ImagePixelData {
   width: number;
@@ -57,7 +58,7 @@ export async function loadImagePixels(blob: Blob): Promise<ImagePixelData> {
       if (typeof OffscreenCanvas !== "undefined") {
         const canvas = new OffscreenCanvas(width, height);
         const ctx = canvas.getContext("2d", { willReadFrequently: true });
-        if (!ctx) throw new Error("无法创建 OffscreenCanvas 2D 上下文");
+        if (!ctx) throw new Error(t("error.offscreenCanvasContext"));
         ctx.drawImage(bitmap, 0, 0);
         const imgData = ctx.getImageData(0, 0, width, height);
         rgba = new Uint8Array(imgData.data.buffer);
@@ -66,12 +67,12 @@ export async function loadImagePixels(blob: Blob): Promise<ImagePixelData> {
         canvas.width = width;
         canvas.height = height;
         const ctx = canvas.getContext("2d", { willReadFrequently: true });
-        if (!ctx) throw new Error("无法创建 Canvas 2D 上下文");
+        if (!ctx) throw new Error(t("error.canvasContext"));
         ctx.drawImage(bitmap, 0, 0);
         const imgData = ctx.getImageData(0, 0, width, height);
         rgba = new Uint8Array(imgData.data.buffer);
       } else {
-        throw new Error("当前环境缺少 Canvas 支持，无法解码图像位图");
+        throw new Error(t("error.canvasUnsupported"));
       }
     } finally {
       bitmap.close();
@@ -102,7 +103,7 @@ export function encodeLvglRle(
 ): Uint8Array {
   const { width, height } = image;
   if (width <= 0 || height <= 0 || width > 2047 || height > 2047) {
-    throw new Error(`图像尺寸非法: ${width} × ${height} (LVGL 图像宽高范围为 1 ~ 2047)`);
+    throw new Error(t("error.invalidImageSize", { width, height }));
   }
 
   const headVal = (((height & 0x7ff) << 21) | ((width & 0x7ff) << 10) | 10) >>> 0;
@@ -134,7 +135,7 @@ export function encodeLvglRle(
 export function encodeLvglBin(image: ImagePixelData): Uint8Array {
   const { width, height, rgba } = image;
   if (width <= 0 || height <= 0 || width > 2047 || height > 2047) {
-    throw new Error(`图像尺寸非法: ${width} × ${height} (LVGL 图像宽高范围为 1 ~ 2047)`);
+    throw new Error(t("error.invalidImageSize", { width, height }));
   }
 
   const headVal = (((height & 0x7ff) << 21) | ((width & 0x7ff) << 10) | 5) >>> 0;

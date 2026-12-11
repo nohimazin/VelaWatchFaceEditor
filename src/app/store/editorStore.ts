@@ -530,7 +530,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
 
   addResource: (type, attrs = {}) => {
     if (!isDeviceResourceEditable(get().project.device, type)) {
-      throw new Error(`当前设备不支持资源类型 ${type}`);
+      throw new Error(t("error.editorUnsupportedResourceType", { type }));
     }
     const id = createId("resource");
     set((state) => commit(state, (project) => {

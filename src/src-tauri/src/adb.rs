@@ -27,6 +27,27 @@ pub struct AdbDeployResult {
     pub error: Option<String>,
 }
 
+#[derive(Clone, Copy)]
+enum Locale {
+    Ja,
+    Zh,
+}
+
+fn locale_of(tag: &str) -> Locale {
+    if tag.to_ascii_lowercase().starts_with("ja") {
+        Locale::Ja
+    } else {
+        Locale::Zh
+    }
+}
+
+fn msg(locale: Locale, ja: &str, zh: &str) -> String {
+    match locale {
+        Locale::Ja => ja.to_string(),
+        Locale::Zh => zh.to_string(),
+    }
+}
+
 fn create_cmd(program: &str) -> Command {
     #[allow(unused_mut)]
     let mut cmd = Command::new(program);
@@ -36,11 +57,12 @@ fn create_cmd(program: &str) -> Command {
 }
 
 #[tauri::command]
-pub fn adb_check_environment() -> Result<String, String> {
+pub fn adb_check_environment(locale: String) -> Result<String, String> {
+    let locale = locale_of(&locale);
     let output = create_cmd("adb")
         .arg("version")
         .output()
-        .map_err(|e| format!("未找到 adb 命令或无法执行: {}", e))?;
+        .map_err(|e| format!("{}: {}", msg(locale, "adb コマンドが見つからないか実行できません", "未找到 adb 命令或无法执行"), e))?;
     if output.status.success() {
         Ok(String::from_utf8_lossy(&output.stdout).trim().to_string())
     } else {
@@ -49,11 +71,12 @@ pub fn adb_check_environment() -> Result<String, String> {
 }
 
 #[tauri::command]
-pub fn adb_list_devices() -> Result<Vec<AdbDevice>, String> {
+pub fn adb_list_devices(locale: String) -> Result<Vec<AdbDevice>, String> {
+    let locale = locale_of(&locale);
     let output = create_cmd("adb")
         .arg("devices")
         .output()
-        .map_err(|e| format!("执行 adb devices 失败: {}", e))?;
+        .map_err(|e| format!("{}: {}", msg(locale, "adb devices の実行に失敗しました", "执行 adb devices 失败"), e))?;
     if !output.status.success() {
         return Err(String::from_utf8_lossy(&output.stderr).trim().to_string());
     }
@@ -76,7 +99,8 @@ pub fn adb_list_devices() -> Result<Vec<AdbDevice>, String> {
 }
 
 #[tauri::command]
-pub fn adb_deploy_watchface(options: AdbDeployOptions) -> Result<AdbDeployResult, String> {
+pub fn adb_deploy_watchface(options: AdbDeployOptions, locale: String) -> Result<AdbDeployResult, String> {
+    let locale = locale_of(&locale);
     let mut logs = Vec::new();
 
     let (temp_file, bin_file_path) = if let Some(bytes) = options.bin_bytes {
@@ -87,14 +111,14 @@ pub fn adb_deploy_watchface(options: AdbDeployOptions) -> Result<AdbDeployResult
                 .unwrap_or_default()
                 .as_millis()
         ));
-        std::fs::write(&temp_path, bytes).map_err(|e| format!("写入临时文件失败: {}", e))?;
+        std::fs::write(&temp_path, bytes).map_err(|e| format!("{}: {}", msg(locale, "一時ファイルの書き込みに失敗しました", "写入临时文件失败"), e))?;
         (Some(temp_path.clone()), temp_path.to_string_lossy().to_string())
     } else if let Some(path) = options.bin_path {
         if !std::path::Path::new(&path).exists() {
             return Ok(AdbDeployResult {
                 success: false,
                 logs,
-                error: Some(format!("指定的 resource.bin 文件不存在: {}", path)),
+                error: Some(format!("{}: {}", msg(locale, "指定された resource.bin ファイルが存在しません", "指定的 resource.bin 文件不存在"), path)),
             });
         }
         (None, path)
@@ -102,7 +126,7 @@ pub fn adb_deploy_watchface(options: AdbDeployOptions) -> Result<AdbDeployResult
         return Ok(AdbDeployResult {
             success: false,
             logs,
-            error: Some("未提供 resource.bin 数据或路径".to_string()),
+            error: Some(msg(locale, "resource.bin のデータまたはパスが指定されていません", "未提供 resource.bin 数据或路径")),
         });
     };
 
@@ -116,12 +140,12 @@ pub fn adb_deploy_watchface(options: AdbDeployOptions) -> Result<AdbDeployResult
         for arg in args {
             cmd.arg(arg);
         }
-        let out = cmd.output().map_err(|e| format!("执行 adb {:?} 失败: {}", args, e))?;
+        let out = cmd.output().map_err(|e| format!("{} {:?}: {}", msg(locale, "adb の実行に失敗しました", "执行 adb 失败"), args, e))?;
         let stdout = String::from_utf8_lossy(&out.stdout).trim().to_string();
         let stderr = String::from_utf8_lossy(&out.stderr).trim().to_string();
         if !out.status.success() {
             let err_msg = if !stderr.is_empty() { stderr } else { stdout.clone() };
-            Err(format!("adb 命令失败 ({}): {}", out.status, err_msg))
+            Err(format!("{} ({}): {}", msg(locale, "adb コマンドが失敗しました", "adb 命令失败"), out.status, err_msg))
         } else {
             Ok(stdout)
         }
@@ -131,27 +155,27 @@ pub fn adb_deploy_watchface(options: AdbDeployOptions) -> Result<AdbDeployResult
 
     // 1. 清理旧解压目录
     if options.clean_cache {
-        logs.push(format!("正在清理旧解压目录与缓存: {}", remote_market_dir));
+        logs.push(format!("{}: {}", msg(locale, "古い展開ディレクトリとキャッシュを削除中", "正在清理旧解压目录与缓存"), remote_market_dir));
         let _ = run_adb(&["shell", &format!("rm -rf {}", remote_market_dir)]);
     }
 
     // 2. 创建目录
-    logs.push(format!("创建表盘目标目录: {}", remote_market_dir));
+    logs.push(format!("{}: {}", msg(locale, "文字盤の出力先ディレクトリを作成中", "创建表盘目标目录"), remote_market_dir));
     if let Err(e) = run_adb(&["shell", &format!("mkdir -p {}", remote_market_dir)]) {
         cleanup_temp(temp_file);
         return Ok(AdbDeployResult {
             success: false,
             logs,
-            error: Some(format!("创建远程目录失败: {}", e)),
+            error: Some(format!("{}: {}", msg(locale, "リモートディレクトリの作成に失敗しました", "创建远程目录失败"), e)),
         });
     }
 
     // 3. 推送文件
-    logs.push(format!("推送 resource.bin 至模拟器 {}/ ...", remote_market_dir));
+    logs.push(format!("{} {}/ ...", msg(locale, "resource.bin をエミュレーターへ転送中", "推送 resource.bin 至模拟器"), remote_market_dir));
     match run_adb(&["push", &bin_file_path, &format!("{}/", remote_market_dir)]) {
         Ok(res) => {
             if !res.is_empty() {
-                logs.push(format!("推送结果: {}", res));
+                logs.push(format!("{}: {}", msg(locale, "転送結果", "推送结果"), res));
             }
         }
         Err(e) => {
@@ -159,25 +183,25 @@ pub fn adb_deploy_watchface(options: AdbDeployOptions) -> Result<AdbDeployResult
             return Ok(AdbDeployResult {
                 success: false,
                 logs,
-                error: Some(format!("推送 resource.bin 失败: {}", e)),
+                error: Some(format!("{}: {}", msg(locale, "resource.bin の転送に失敗しました", "推送 resource.bin 失败"), e)),
             });
         }
     }
 
     // 4. 重建索引
     if options.rebuild_index {
-        logs.push("清理索引缓存: /data/app/watchface/watchface_list.json".to_string());
+        logs.push(format!("{}: /data/app/watchface/watchface_list.json", msg(locale, "インデックスキャッシュを削除", "清理索引缓存")));
         let _ = run_adb(&["shell", "rm -f /data/app/watchface/watchface_list.json"]);
     }
 
     // 5. 重启设备
     if options.reboot {
-        logs.push("触发模拟器系统重启 (reboot)...".to_string());
+        logs.push(msg(locale, "エミュレーターの再起動を要求中 (reboot)...", "触发模拟器系统重启 (reboot)..."));
         let _ = run_adb(&["shell", "reboot"]);
     }
 
     cleanup_temp(temp_file);
-    logs.push("表盘已成功部署到模拟器！".to_string());
+    logs.push(msg(locale, "文字盤のデプロイに成功しました！", "表盘已成功部署到模拟器！"));
 
     Ok(AdbDeployResult {
         success: true,

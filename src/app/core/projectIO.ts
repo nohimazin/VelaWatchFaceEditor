@@ -13,6 +13,7 @@ import { parseDescription, serializeDescription } from "./description";
 import { parseManifest, serializeManifest } from "./xml";
 import { createLvglPreview, decodeLvglImage } from "./lvglImageDecoder";
 import { withDiagnosticMessageKey } from "./diagnosticI18n";
+import { t } from "../i18n";
 
 export const PROJECT_PREVIEW_DIRECTORY = "_preview";
 export const PROJECT_RESOURCES_DIRECTORY = "resources";
@@ -152,7 +153,7 @@ function descriptionDevice(description: Attributes | null, fallback: DeviceType)
   if (!declared) return fallback;
   const declaredProfile = findDeviceProfile(declared);
   if (declaredProfile) return declaredProfile.id;
-  throw new Error(`description.xml 指定了不受支持的设备 ${declared}；本项目只支持已定义的 Vela 设备`);
+  throw new Error(t("error.unsupportedProjectDevice", { device: declared }));
 }
 
 function applyDescription(project: WatchfaceProject, description: Attributes | null): void {
@@ -183,7 +184,7 @@ export async function readResourceLibrary(
   currentAssets: Record<string, ProjectAsset> = {},
   onProgress?: (progress: ProjectLoadProgress) => void,
 ): Promise<ResourceLibrarySnapshot> {
-  onProgress?.({ phase: "scanning", message: "正在扫描资源目录...", percent: 10 });
+  onProgress?.({ phase: "scanning", message: t("file.scanningResources"), percent: 10 });
   let resources: FileSystemDirectoryHandle;
   try {
     resources = await projectDirectory.getDirectoryHandle(PROJECT_RESOURCES_DIRECTORY);
@@ -219,7 +220,7 @@ export async function readResourceLibrary(
     if (count % 5 === 0 || count === total) {
       onProgress?.({
         phase: "reading",
-        message: `正在载入资源文件 (${count}/${total})...`,
+        message: t("file.loadingResourcesProgress", { count, total }),
         current: count,
         total,
         percent: total > 0 ? Math.round(15 + (count / total) * 75) : 85,
@@ -227,7 +228,7 @@ export async function readResourceLibrary(
       });
     }
   }
-  onProgress?.({ phase: "done", message: "资源准备就绪", percent: 100 });
+  onProgress?.({ phase: "done", message: t("file.resourcesReady"), percent: 100 });
   return { assets, folders: folders.sort() };
 }
 
@@ -235,7 +236,7 @@ export async function importProjectFromEntries(
   entries: { path: string; file: File }[],
   directories: string[],
   device: DeviceType,
-  rootName = "项目目录",
+  rootName = t("file.projectDirectory"),
   onProgress?: (progress: ProjectLoadProgress) => void,
 ): Promise<ParseResult> {
   const manifests = entries.filter((entry) => entry.path.endsWith("manifest.xml"));
@@ -260,7 +261,7 @@ export async function importProjectFromEntries(
     };
   }
 
-  onProgress?.({ phase: "scanning", message: "正在读取项目描述与配置...", percent: 20 });
+  onProgress?.({ phase: "scanning", message: t("file.readingConfig"), percent: 20 });
   const descriptionEntry = entries.find((entry) => entry.path === PROJECT_DESCRIPTION_PATH);
   let description: ReturnType<typeof parseDescription> | null = null;
   if (descriptionEntry) {
@@ -310,7 +311,7 @@ export async function importProjectFromEntries(
 
   onProgress?.({
     phase: "reading",
-    message: totalAssets > 0 ? `正在载入资源文件 (0/${totalAssets})...` : "正在准备资源...",
+    message: totalAssets > 0 ? t("file.loadingResourcesProgress", { count: 0, total: totalAssets }) : t("file.preparingResources"),
     current: 0,
     total: totalAssets,
     percent: 25,
@@ -335,7 +336,7 @@ export async function importProjectFromEntries(
       const percent = totalAssets > 0 ? Math.round(25 + (loadedCount / totalAssets) * 60) : 85;
       onProgress?.({
         phase: "reading",
-        message: `正在载入资源文件 (${loadedCount}/${totalAssets})...`,
+        message: t("file.loadingResourcesProgress", { count: loadedCount, total: totalAssets }),
         current: loadedCount,
         total: totalAssets,
         percent,
@@ -354,11 +355,11 @@ export async function importProjectFromEntries(
     applyDescription(project, description);
     project.assets = assets;
     project.assetFolders = assetFolders;
-    onProgress?.({ phase: "done", message: "新项目准备就绪", percent: 100 });
+    onProgress?.({ phase: "done", message: t("file.newProjectReady"), percent: 100 });
     return { project, diagnostics: [], blocked: false, newProject: true };
   }
 
-  onProgress?.({ phase: "parsing", message: "正在解析表盘配置 (manifest.xml)...", percent: 90 });
+  onProgress?.({ phase: "parsing", message: t("file.parsingManifest"), percent: 90 });
   const result = parseManifest(
     await manifests[0].file.text(),
     resolvedDevice,
@@ -373,11 +374,11 @@ export async function importProjectFromEntries(
       id: "missing-description",
       severity: "warning",
       code: "missing-description",
-      message: "项目缺少 description.xml，保存时将自动创建",
+      message: t("diagnostics.missing-description"),
       location: PROJECT_DESCRIPTION_PATH,
     }));
   }
-  onProgress?.({ phase: "done", message: "项目载入完成", percent: 100 });
+  onProgress?.({ phase: "done", message: t("file.projectLoaded"), percent: 100 });
   return result;
 }
 
@@ -386,7 +387,7 @@ export async function importProjectDirectory(
   device: DeviceType,
   onProgress?: (progress: ProjectLoadProgress) => void,
 ): Promise<ParseResult> {
-  onProgress?.({ phase: "scanning", message: "正在扫描项目目录结构...", percent: 10 });
+  onProgress?.({ phase: "scanning", message: t("file.scanningProject"), percent: 10 });
   const directories: string[] = [];
   const entries = await collectDirectoryFiles(directory, "", directories);
   return importProjectFromEntries(entries, directories, device, directory.name, onProgress);
@@ -396,9 +397,9 @@ export async function importProjectVirtualFiles(
   virtualEntries: { path: string; file: File }[],
   device: DeviceType = "O66",
   onProgress?: (progress: ProjectLoadProgress) => void,
-  rootName = "虚拟项目目录",
+  rootName = t("file.virtualProjectDirectory"),
 ): Promise<ParseResult> {
-  onProgress?.({ phase: "scanning", message: "正在解析内存文件列表...", percent: 10 });
+  onProgress?.({ phase: "scanning", message: t("file.parsingMemoryFiles"), percent: 10 });
   const dirSet = new Set<string>();
   for (const entry of virtualEntries) {
     const parts = entry.path.split("/");
@@ -439,7 +440,7 @@ async function writableFile(
 ): Promise<FileSystemFileHandle> {
   const parts = normalizePath(path).split("/").filter(Boolean);
   const fileName = parts.pop();
-  if (!fileName) throw new Error("文件路径不能为空");
+  if (!fileName) throw new Error(t("error.emptyFilePath"));
   let directory = root;
   for (const part of parts) {
     directory = await directory.getDirectoryHandle(part, { create: true });
@@ -449,7 +450,7 @@ async function writableFile(
 
 function resourcePathParts(path: string): string[] {
   const parts = normalizePath(path).split("/").filter(Boolean);
-  if (parts.some((part) => part === "." || part === "..")) throw new Error(`非法资源路径：${path}`);
+  if (parts.some((part) => part === "." || part === "..")) throw new Error(t("error.invalidResourcePath", { path }));
   return parts;
 }
 
@@ -464,7 +465,7 @@ async function resourceParent(
 ): Promise<{ directory: FileSystemDirectoryHandle; name: string }> {
   const parts = resourcePathParts(path);
   const name = parts.pop();
-  if (!name) throw new Error("资源路径不能为空");
+  if (!name) throw new Error(t("error.emptyResourcePath"));
   let directory = await resourceRoot(projectDirectory);
   for (const part of parts) directory = await directory.getDirectoryHandle(part, { create });
   return { directory, name };

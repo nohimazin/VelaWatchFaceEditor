@@ -2,6 +2,7 @@ import { WatchfaceCompileError } from "./types";
 import type { Diagnostic } from "../model";
 import { diagnosticMessageKey } from "../diagnosticI18n";
 import { readBlobBytes } from "./blob";
+import { t } from "../../i18n";
 
 const PNG_SIGNATURE = Uint8Array.of(0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a);
 
@@ -74,7 +75,7 @@ async function inflateZlib(bytes: Uint8Array): Promise<Uint8Array> {
 function unfilter(raw: Uint8Array, width: number, height: number, bytesPerPixel: number, location: string): Uint8Array {
   const rowLength = width * bytesPerPixel;
   const expected = height * (rowLength + 1);
-  if (raw.length !== expected) fail(`PNG 解压长度错误：应为 ${expected}，实际为 ${raw.length}`, location);
+  if (raw.length !== expected) fail(t("error.pngLengthMismatch", { expected, actual: raw.length }), location);
   const result = new Uint8Array(height * rowLength);
   let sourceOffset = 0;
   for (let y = 0; y < height; y += 1) {
@@ -93,7 +94,7 @@ function unfilter(raw: Uint8Array, width: number, height: number, bytesPerPixel:
         case 2: result[rowOffset + x] = (encoded + up) & 0xff; break;
         case 3: result[rowOffset + x] = (encoded + Math.floor((left + up) / 2)) & 0xff; break;
         case 4: result[rowOffset + x] = (encoded + paeth(left, up, upLeft)) & 0xff; break;
-        default: fail(`PNG 使用未知过滤器 ${filter}`, location);
+        default: fail(t("error.pngUnknownFilter", { filter }), location);
       }
     }
     sourceOffset += rowLength;
@@ -104,7 +105,7 @@ function unfilter(raw: Uint8Array, width: number, height: number, bytesPerPixel:
 export async function decodePng(blob: Blob, location: string): Promise<DecodedPng> {
   const bytes = await readBlobBytes(blob);
   if (bytes.length < PNG_SIGNATURE.length || PNG_SIGNATURE.some((value, index) => bytes[index] !== value)) {
-    fail("文件不是有效 PNG", location);
+    fail(t("error.pngNotPng"), location);
   }
 
   let offset = PNG_SIGNATURE.length;
@@ -120,27 +121,27 @@ export async function decodePng(blob: Blob, location: string): Promise<DecodedPn
   let sawEnd = false;
 
   while (offset < bytes.length) {
-    if (offset + 12 > bytes.length) fail("PNG 块头截断", location);
+    if (offset + 12 > bytes.length) fail(t("error.pngChunkHeaderTruncated"), location);
     const length = readUint32BigEndian(bytes, offset);
     const typeOffset = offset + 4;
     const dataOffset = offset + 8;
     const crcOffset = dataOffset + length;
-    if (crcOffset + 4 > bytes.length) fail("PNG 块数据截断", location);
+    if (crcOffset + 4 > bytes.length) fail(t("error.pngChunkDataTruncated"), location);
     const type = String.fromCharCode(...bytes.subarray(typeOffset, typeOffset + 4));
     const expectedCrc = readUint32BigEndian(bytes, crcOffset);
     const actualCrc = crc32(bytes.subarray(typeOffset, crcOffset));
-    if (actualCrc !== expectedCrc) fail(`PNG ${type} 块 CRC 错误`, location);
+    if (actualCrc !== expectedCrc) fail(t("error.pngCrc", { type }), location);
     const data = bytes.subarray(dataOffset, crcOffset);
 
     if (type === "IHDR") {
-      if (sawHeader || length !== 13) fail("PNG IHDR 块无效", location);
+      if (sawHeader || length !== 13) fail(t("error.pngInvalidHeader"), location);
       width = readUint32BigEndian(data, 0);
       height = readUint32BigEndian(data, 4);
       bitDepth = data[8];
       colorType = data[9];
       interlace = data[12];
-      if (!width || !height) fail("PNG 宽高必须大于 0", location);
-      if (data[10] !== 0 || data[11] !== 0) fail("PNG 使用未知压缩或过滤方法", location);
+      if (!width || !height) fail(t("error.pngZeroSize"), location);
+      if (data[10] !== 0 || data[11] !== 0) fail(t("error.pngUnknownCompression"), location);
       sawHeader = true;
     } else if (type === "PLTE") {
       palette = data.slice();
@@ -152,18 +153,18 @@ export async function decodePng(blob: Blob, location: string): Promise<DecodedPn
       sawEnd = true;
       break;
     } else if ((bytes[typeOffset] & 0x20) === 0) {
-      fail(`PNG 包含未知关键块 ${type}`, location);
+      fail(t("error.pngUnknownCriticalChunk", { type }), location);
     }
     offset = crcOffset + 4;
   }
 
-  if (!sawHeader || !sawEnd || imageParts.length === 0) fail("PNG 缺少 IHDR、IDAT 或 IEND", location);
-  if (bitDepth !== 8) fail(`不支持 ${bitDepth}-bit PNG，仅支持 8-bit`, location);
-  if (interlace !== 0) fail("不支持 Adam7 交错 PNG", location);
+  if (!sawHeader || !sawEnd || imageParts.length === 0) fail(t("error.pngMissingChunks"), location);
+  if (bitDepth !== 8) fail(t("error.pngBitDepth", { bitDepth }), location);
+  if (interlace !== 0) fail(t("error.pngInterlaced"), location);
   const channels = colorType === 0 ? 1 : colorType === 2 ? 3 : colorType === 3 ? 1 : colorType === 4 ? 2 : colorType === 6 ? 4 : 0;
-  if (!channels) fail(`不支持 PNG 色型 ${colorType}`, location);
+  if (!channels) fail(t("error.pngColorType", { colorType }), location);
   if (colorType === 3 && (!palette || palette.length === 0 || palette.length % 3 !== 0 || palette.length > 768)) {
-    fail("索引 PNG 缺少有效 PLTE", location);
+    fail(t("error.pngMissingPalette"), location);
   }
 
   const compressedLength = imageParts.reduce((sum, part) => sum + part.length, 0);
@@ -177,7 +178,7 @@ export async function decodePng(blob: Blob, location: string): Promise<DecodedPn
   try {
     inflated = await inflateZlib(compressed);
   } catch (error) {
-    fail(`PNG DEFLATE 数据损坏${error instanceof Error ? `：${error.message}` : ""}`, location);
+    fail(t("error.pngDeflateCorrupt", { detail: error instanceof Error ? `: ${error.message}` : "" }), location);
   }
   const pixels = unfilter(inflated, width, height, channels, location);
   const rgba = new Uint8Array(width * height * 4);
@@ -207,7 +208,7 @@ export async function decodePng(blob: Blob, location: string): Promise<DecodedPn
     } else if (colorType === 3) {
       const paletteIndex = pixels[source];
       const paletteOffset = paletteIndex * 3;
-      if (!palette || paletteOffset + 2 >= palette.length) fail(`PNG 调色板索引 ${paletteIndex} 越界`, location);
+      if (!palette || paletteOffset + 2 >= palette.length) fail(t("error.pngPaletteIndexOutOfRange", { index: paletteIndex }), location);
       rgba[target] = palette[paletteOffset];
       rgba[target + 1] = palette[paletteOffset + 1];
       rgba[target + 2] = palette[paletteOffset + 2];

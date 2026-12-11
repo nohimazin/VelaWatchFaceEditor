@@ -1,4 +1,5 @@
 import { refName, type WatchfaceResource } from "../model";
+import { t } from "../../i18n";
 import type { DeviceDataSourceDefinition, DeviceBinaryDefinition } from "../../device-definition";
 import { concatBytes, writeInt16, writeInt32, writeUint16, writeUint24, writeUint32 } from "./binary";
 import {
@@ -20,7 +21,7 @@ export type ResolveReference = (value: string | undefined, expectedType?: number
 function numberValue(value: string | undefined, fallback = 0): number {
   if (value === undefined || value === "") return fallback;
   const parsed = Number(value);
-  if (!Number.isFinite(parsed)) throw new Error(`数值无效：${value}`);
+  if (!Number.isFinite(parsed)) throw new Error(t("error.invalidNumber", { value }));
   return parsed;
 }
 
@@ -35,7 +36,7 @@ function encodeReference(result: Uint8Array, offset: number, reference: Resource
 
 function encodeColor(value: string | undefined): [number, number, number] {
   const color = value ?? "#000000";
-  if (!/^#[0-9a-fA-F]{6}$/.test(color)) throw new Error(`颜色无效：${color}`);
+  if (!/^#[0-9a-fA-F]{6}$/.test(color)) throw new Error(t("error.invalidColorValue", { color }));
   return [Number.parseInt(color.slice(5, 7), 16), Number.parseInt(color.slice(3, 5), 16), Number.parseInt(color.slice(1, 3), 16)];
 }
 
@@ -74,7 +75,7 @@ export function encodeTranslation(resource: WatchfaceResource): Uint8Array {
   });
   if (lengthIndex !== values.size) {
     const unknown = [...values.keys()].filter((language) => !TRANSLATION_LANGUAGES.includes(language as never));
-    throw new Error(`未知 Translation 语言：${unknown.join("、")}`);
+    throw new Error(t("error.unknownTranslationLanguage", { languages: unknown.join("、") }));
   }
   const header = new Uint8Array(8);
   writeUint32(header, 0, mask >>> 0);
@@ -240,12 +241,12 @@ export function encodeDataResource(
     case "DataItemPointer": return encodePointer(resource, resolve, codes);
     case "DataItemArcProgressBar": return encodeProgress(resource, resolve, true, codes, encoding?.progressParameterDefault ?? 1000);
     case "DataItemLineProgressBar": return encodeProgress(resource, resolve, false, codes, encoding?.progressParameterDefault ?? 1000);
-    default: throw new Error(`不是数据资源：${resource.type}`);
+    default: throw new Error(t("error.notDataResource", { type: resource.type }));
   }
 }
 
 export function encodeSlot(resource: WatchfaceResource, resolve: ResolveReference): Uint8Array {
-  if (resource.attrs.type !== "widget") throw new Error(`未知 Slot 类型：${resource.attrs.type}`);
+  if (resource.attrs.type !== "widget") throw new Error(t("error.unknownSlotType", { type: resource.attrs.type ?? "" }));
   const items = resource.children.filter((child) => child.tag === "Item" || (!child.tag && child.attrs.ref));
   const positions = resource.children.filter((child) => child.tag === "Position" || (!child.tag && (child.attrs.x !== undefined || child.attrs.y !== undefined)));
   const isMovable = resource.attrs.movable === "true" && positions.length > 0;
@@ -310,7 +311,7 @@ export function encodeWidget(
   if (resource.attrs.preview) encodeReference(result, 36, resolve(resource.attrs.preview, 2));
   writeUint16(result, 40, resource.children.length);
   const app = resource.attrs.jumpApp ? JUMP_APP_CODES[resource.attrs.jumpApp] : 0x1000;
-  if (resource.attrs.jumpApp && app === undefined) throw new Error(`未知 jumpApp：${resource.attrs.jumpApp}`);
+  if (resource.attrs.jumpApp && app === undefined) throw new Error(t("error.unknownJumpApp", { jumpApp: resource.attrs.jumpApp }));
   writeUint16(result, 42,
     (app ?? 0x1000)
     | (resource.attrs.jumpApp ? 0x01 : 0)
