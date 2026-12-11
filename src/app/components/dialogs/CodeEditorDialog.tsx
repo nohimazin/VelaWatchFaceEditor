@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import type { Diagnostic } from "../../core/model";
 import { useTranslation } from "../../i18n";
+import { translateDiagnosticLocation } from "../../core/diagnosticI18n";
 import { dialogManager } from "../../core/dialog";
 import {
   CodeMirrorEditor,
@@ -310,8 +311,8 @@ export const CodeEditorDialog = memo(function CodeEditorDialog({
                         <Info size={14} color="#3b82f6" />
                       )}
                     </div>
-                    <code className="code-diag-loc" title={entry.location}>
-                      {entry.location}
+                    <code className="code-diag-loc" title={translateDiagnosticLocation(entry.location)}>
+                      {translateDiagnosticLocation(entry.location)}
                     </code>
                     <span className="code-diag-msg">{translateOr(entry.messageKey, entry.message, entry.messageParams)}</span>
                   </div>

@@ -241,7 +241,7 @@ export async function importProjectFromEntries(
 ): Promise<ParseResult> {
   const manifests = entries.filter((entry) => entry.path.endsWith("manifest.xml"));
 
-  if (manifests.length > 1 || (manifests.length === 1 && manifests[0].path !== PROJECT_MANIFEST_PATH)) {
+  if (manifests.length > 1) {
     return {
       project: null,
       blocked: true,
@@ -250,10 +250,26 @@ export async function importProjectFromEntries(
           id: "manifest-count",
           severity: "error",
           code: "manifest-count",
-          message: manifests.length > 1
-            ? `项目目录必须且只能包含一个 manifest.xml，当前找到 ${manifests.length} 个`
-            : `manifest.xml 必须位于 ${PROJECT_MANIFEST_PATH}`,
-          messageParams: { count: String(manifests.length), detail: manifests.length > 1 ? `当前找到 ${manifests.length} 个` : `manifest.xml 必须位于 ${PROJECT_MANIFEST_PATH}` },
+          message: `项目目录必须且只能包含一个 manifest.xml，当前找到 ${manifests.length} 个`,
+          messageParams: { count: String(manifests.length) },
+          location: rootName,
+          boundary: true,
+        }),
+      ],
+    };
+  }
+
+  if (manifests.length === 1 && manifests[0].path !== PROJECT_MANIFEST_PATH) {
+    return {
+      project: null,
+      blocked: true,
+      diagnostics: [
+        withDiagnosticMessageKey({
+          id: "manifest-location",
+          severity: "error",
+          code: "manifest-location",
+          message: `manifest.xml 必须位于 ${PROJECT_MANIFEST_PATH}`,
+          messageParams: { path: PROJECT_MANIFEST_PATH },
           location: rootName,
           boundary: true,
         }),

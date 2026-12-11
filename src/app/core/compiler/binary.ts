@@ -1,3 +1,5 @@
+import { t } from "../../i18n";
+
 const textEncoder = new TextEncoder();
 
 export class BinaryWriter {
@@ -117,7 +119,7 @@ export function readUint32(bytes: Uint8Array, offset: number): number {
 export function assertUnsigned(value: number, bits: 8 | 16 | 24 | 32, label: string): void {
   const maximum = bits === 32 ? 0xffff_ffff : 2 ** bits - 1;
   if (!Number.isInteger(value) || value < 0 || value > maximum) {
-    throw new RangeError(`${label} 必须是 ${bits} 位无符号整数，当前为 ${value}`);
+    throw new RangeError(t("error.unsignedInteger", { label, bits, value }));
   }
 }
 
@@ -125,7 +127,7 @@ export function assertSigned(value: number, bits: 8 | 16 | 32, label: string): v
   const minimum = -(2 ** (bits - 1));
   const maximum = 2 ** (bits - 1) - 1;
   if (!Number.isInteger(value) || value < minimum || value > maximum) {
-    throw new RangeError(`${label} 必须是 ${bits} 位有符号整数，当前为 ${value}`);
+    throw new RangeError(t("error.signedInteger", { label, bits, value }));
   }
 }
 

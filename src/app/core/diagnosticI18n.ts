@@ -1,5 +1,6 @@
 import type { Diagnostic } from "./model";
 import type { TranslationKey } from "../i18n/translationKeys";
+import { translateOr } from "../i18n";
 
 // Explicit code-to-key mapping keeps additions tied to keys present in the base locale.
 export const DIAGNOSTIC_MESSAGE_KEYS = [
@@ -61,6 +62,7 @@ export const DIAGNOSTIC_MESSAGE_KEYS = [
   ["duplicate-resources", "diagnostics.duplicate-resources"],
   ["missing-resources", "diagnostics.missing-resources"],
   ["manifest-count", "diagnostics.manifest-count"],
+  ["manifest-location", "diagnostics.manifest-location"],
   ["invalid-description", "diagnostics.invalid-description"],
   ["unsupported-device", "diagnostics.unsupported-device"],
   ["missing-description", "diagnostics.missing-description"],
@@ -90,4 +92,17 @@ export function diagnosticMessageKey(code: string): TranslationKey | undefined {
 export function withDiagnosticMessageKey<T extends Pick<Diagnostic, "code">>(diagnostic: T): T & Partial<Pick<Diagnostic, "messageKey">> {
   const messageKey = diagnosticMessageKey(diagnostic.code);
   return messageKey ? { ...diagnostic, messageKey } : diagnostic;
+}
+
+/**
+ * 診断の擬似ロケーション（XML パスではない表示名）を現在の言語で返す。
+ * 実パスやファイル名はそのまま返す。
+ */
+const DIAGNOSTIC_LOCATION_KEYS: Record<string, TranslationKey> = {
+  "编辑器设置": "settings.editorSettings",
+  "项目文件": "file.projectFiles",
+};
+
+export function translateDiagnosticLocation(location: string): string {
+  return translateOr(DIAGNOSTIC_LOCATION_KEYS[location], location);
 }

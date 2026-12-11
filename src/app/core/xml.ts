@@ -15,6 +15,7 @@ import {
   type WatchfaceTheme,
 } from "./model";
 import { withDiagnosticMessageKey } from "./diagnosticI18n";
+import { t } from "../i18n";
 import {
   FORMAT_RESOURCE_DEFINITION_MAP,
   FORMAT_STRUCTURE,
@@ -128,7 +129,7 @@ function parseResource(
 
   const type = node.tagName as ResourceType;
   const definition = FORMAT_RESOURCE_DEFINITION_MAP[type];
-  const name = node.getAttribute("name") || "未命名";
+  const name = node.getAttribute("name") || "?";
   const location = `${RESOURCES_TAG}/${type}[@name='${name}']`;
   const resourceId = createId("resource");
   const attrs = readAttributes(node, resourceAttributeNames(definition), location, diagnostics);
@@ -170,7 +171,7 @@ function parseResource(
 }
 
 function parseTheme(node: Element, diagnostics: Diagnostic[], extensions: ManifestExtensionNode[]): WatchfaceTheme {
-  const name = node.getAttribute("name") || node.getAttribute("type") || "未命名";
+  const name = node.getAttribute("name") || node.getAttribute("type") || "?";
   const location = `${THEME_TAG}[@name='${name}']`;
   const themeId = createId("theme");
   const attrs = readAttributes(node, THEME_ATTRIBUTE_NAMES, location, diagnostics);
@@ -209,10 +210,11 @@ export function parseManifest(
   const parserError = document.querySelector("parsererror");
 
   if (parserError) {
+    const detail = parserError.textContent ?? t("error.unknown");
     return {
       project: null,
       diagnostics: [
-        diagnostic("error", "invalid-xml", `XML 解析失败：${parserError.textContent ?? "未知错误"}`, "manifest.xml", false, { detail: parserError.textContent ?? "未知错误" }),
+        diagnostic("error", "invalid-xml", `XML 解析失败：${detail}`, "manifest.xml", false, { detail }),
       ],
       blocked: true,
     };

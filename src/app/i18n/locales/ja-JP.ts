@@ -925,6 +925,7 @@ export const jaJP = {
   },
   file: {
     projectDirectory: "プロジェクトディレクトリ",
+    projectFiles: "プロジェクトファイル",
     virtualProjectDirectory: "仮想プロジェクトディレクトリ",
     recentProjects: "最近のプロジェクト",
     noRecentProjects: "最近のプロジェクトはありません",
@@ -1219,6 +1220,7 @@ export const jaJP = {
     "duplicate-resources": "{root} には {resources} を 1 つだけ含めることができます",
     "missing-resources": "{resources} 要素がありません",
     "manifest-count": "プロジェクトディレクトリには manifest.xml が 1 つだけ必要です。現在 {count} 個見つかりました",
+    "manifest-location": "manifest.xml は {path} に配置する必要があります",
     "invalid-description": "description.xml を解析できません: {detail}",
     "unsupported-device": "description.xml でサポートされていないデバイス {device} が指定されています。このプロジェクトは定義済みの Vela デバイスのみサポートします: {detail}",
     "missing-description": "プロジェクトに description.xml がありません。保存時に自動作成されます",
@@ -1261,6 +1263,8 @@ export const jaJP = {
     indexDbOperation: "IndexedDB 操作に失敗しました",
     indexDbTransaction: "IndexedDB トランザクションに失敗しました",
     indexDbAborted: "IndexedDB トランザクションが中止されました",
+    unsignedInteger: "{label} は {bits} ビットの符号なし整数である必要があります（現在: {value}）",
+    signedInteger: "{label} は {bits} ビットの符号付き整数である必要があります（現在: {value}）",
     canvasContext: "2D コンテキストを作成できません",
     canvasUnsupported: "現在の環境では Canvas がサポートされていないため、画像ビットマップをデコードできません",
     blobRead: "Blob の読み取りに失敗しました",
@@ -1392,6 +1396,7 @@ export const jaJP = {
   },
   settings: {
     title: "設定",
+    editorSettings: "エディター設定",
     language: "言語設定",
     languageJa: "日本語",
     languageZh: "簡体字中国語",

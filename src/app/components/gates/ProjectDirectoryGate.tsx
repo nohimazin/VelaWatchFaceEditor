@@ -2,6 +2,7 @@ import { AlertTriangle, FolderOpen, Loader2, Trash2 } from "lucide-react";
 import { AppIcon } from "../AppIcon";
 import { LanguageSwitcher } from "../LanguageSwitcher";
 import { PROJECT_EDITOR_VERSION, type Diagnostic } from "../../core/model";
+import { translateDiagnosticLocation } from "../../core/diagnosticI18n";
 import { MAX_DISPLAYED_RECENT_PROJECTS, type RecentProjectDirectory } from "../../core/recentProject";
 import type { ProjectLoadProgress } from "../../core/projectIO";
 import { useTranslation } from "../../i18n";
@@ -140,7 +141,7 @@ export function ProjectDirectoryGate({
               <div key={entry.id}>
                 <AlertTriangle size={15} />
                 <span>{translateOr(entry.messageKey, entry.message, entry.messageParams)}</span>
-                <code>{entry.location}</code>
+                <code>{translateDiagnosticLocation(entry.location)}</code>
               </div>
             ))}
           </div>

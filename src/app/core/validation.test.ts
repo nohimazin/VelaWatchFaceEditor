@@ -14,10 +14,12 @@ describe("validation helpers", () => {
       expect(getDataSourceValidationError(defaultDevice, "timeYear")).toEqual({
         code: "unknown-data-source",
         message: "未知数据源 timeYear",
+        params: { value: "timeYear" },
       });
       expect(getDataSourceValidationError(defaultDevice, "fakeSource")).toEqual({
         code: "unknown-data-source",
         message: "未知数据源 fakeSource",
+        params: { value: "fakeSource" },
       });
     });
 
@@ -25,6 +27,7 @@ describe("validation helpers", () => {
       expect(getDataSourceValidationError(defaultDevice, "123")).toEqual({
         code: "odd-length-data-source",
         message: "source 的十六进制代码必须为偶数长度",
+        params: { field: "source" },
       });
     });
 
@@ -32,6 +35,7 @@ describe("validation helpers", () => {
       expect(getDataSourceValidationError(defaultDevice, "bad-name!")).toEqual({
         code: "invalid-data-source",
         message: "source 必须为指标名称或不带 0x 的十六进制代码",
+        params: { field: "source" },
       });
     });
 

@@ -928,6 +928,7 @@ export const zhCN = {
   },
   file: {
     projectDirectory: "项目目录",
+    projectFiles: "项目文件",
     virtualProjectDirectory: "虚拟项目目录",
     recentProjects: "最近的项目",
     noRecentProjects: "暂无最近项目",
@@ -1222,6 +1223,7 @@ export const zhCN = {
     "duplicate-resources": "{root} 只能包含一个 {resources}",
     "missing-resources": "缺少 {resources} 元素",
     "manifest-count": "项目目录必须且只能包含一个 manifest.xml，当前找到 {count} 个",
+    "manifest-location": "manifest.xml 必须位于 {path}",
     "invalid-description": "description.xml 无法解析：{detail}",
     "unsupported-device": "description.xml 指定了不受支持的设备 {device}；本项目只支持已定义的 Vela 设备：{detail}",
     "missing-description": "项目缺少 description.xml，保存时将自动创建",
@@ -1264,6 +1266,8 @@ export const zhCN = {
     indexDbOperation: "IndexedDB 操作失败",
     indexDbTransaction: "IndexedDB 事务失败",
     indexDbAborted: "IndexedDB 事务已中止",
+    unsignedInteger: "{label} 必须是 {bits} 位无符号整数，当前为 {value}",
+    signedInteger: "{label} 必须是 {bits} 位有符号整数，当前为 {value}",
     canvasContext: "无法创建 2D 上下文",
     canvasUnsupported: "当前环境缺少 Canvas 支持，无法解码图像位图",
     blobRead: "读取 Blob 失败",
@@ -1395,6 +1399,7 @@ export const zhCN = {
   },
   settings: {
     title: "设置",
+    editorSettings: "编辑器设置",
     language: "语言设置",
     languageJa: "日语",
     languageZh: "简体中文",

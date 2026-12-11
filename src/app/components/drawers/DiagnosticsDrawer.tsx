@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { AlertTriangle, CheckCircle2, ShieldCheck, X } from "lucide-react";
 import { useEditorStore } from "../../store/editorStore";
 import { findDiagnosticTarget } from "../../core/diagnosticNavigation";
+import { translateDiagnosticLocation } from "../../core/diagnosticI18n";
 import { sortDiagnostics } from "../../core/validation";
 import type { Diagnostic, WatchfaceProject } from "../../core/model";
 import { useTranslation } from "../../i18n";
@@ -141,7 +142,7 @@ export function DiagnosticsDrawer({
             )}
             <div>
               <strong>{translateOr(entry.messageKey, entry.message, entry.messageParams)}</strong>
-              <small>{entry.location} · {entry.code}</small>
+              <small>{translateDiagnosticLocation(entry.location)} · {entry.code}</small>
             </div>
           </button>
         ))}

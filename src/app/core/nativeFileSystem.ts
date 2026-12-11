@@ -5,6 +5,11 @@
  */
 
 import { t } from "../i18n";
+import { useLanguageStore } from "../i18n/languageStore";
+
+function currentLocale(): string {
+  return useLanguageStore.getState().language;
+}
 
 export interface NativeDirEntry {
   name: string;
@@ -71,7 +76,7 @@ export function basenameOfNativePath(path: string): string {
  */
 export async function pickNativeProjectDirectory(defaultPath?: string): Promise<string | null> {
   if (!isTauriApp()) return null;
-  const result = await invokeTauri<string | null>("pick_project_directory", { defaultPath });
+  const result = await invokeTauri<string | null>("pick_project_directory", { defaultPath, locale: currentLocale() });
   return result;
 }
 
@@ -121,6 +126,7 @@ class TauriWritableFileStream implements FileSystemWritableFileStream {
     await invokeTauri("native_fs_write_file", {
       path: this.filePath,
       content: Array.from(combined),
+      locale: currentLocale(),
     });
   }
 
@@ -172,7 +178,7 @@ export class TauriFileHandle implements FileSystemFileHandle {
   }
 
   async getFile(): Promise<File> {
-    const bytesArray = await invokeTauri<number[]>("native_fs_read_file", { path: this.absolutePath });
+    const bytesArray = await invokeTauri<number[]>("native_fs_read_file", { path: this.absolutePath, locale: currentLocale() });
     const bytes = new Uint8Array(bytesArray);
     let mimeType = "application/octet-stream";
     if (/\.png$/i.test(this.name)) mimeType = "image/png";
@@ -226,7 +232,7 @@ export class TauriDirectoryHandle {
   async getDirectoryHandle(name: string, options?: FileSystemGetDirectoryOptions): Promise<FileSystemDirectoryHandle> {
     const childPath = joinNativePath(this.absolutePath, name);
     if (options?.create) {
-      await invokeTauri("native_fs_create_dir", { path: childPath });
+      await invokeTauri("native_fs_create_dir", { path: childPath, locale: currentLocale() });
     } else {
       const check = await invokeTauri<PathExistsResult>("native_fs_check_exists", { path: childPath });
       if (!check.exists || !check.is_dir) {
@@ -241,7 +247,7 @@ export class TauriDirectoryHandle {
     const check = await invokeTauri<PathExistsResult>("native_fs_check_exists", { path: childPath });
     if (!check.exists) {
       if (options?.create) {
-        await invokeTauri("native_fs_write_file", { path: childPath, content: [] });
+        await invokeTauri("native_fs_write_file", { path: childPath, content: [], locale: currentLocale() });
       } else {
         throw new DOMException(t("error.fileNotFound", { name }), "NotFoundError");
       }
@@ -258,7 +264,7 @@ export class TauriDirectoryHandle {
   }
 
   async *entries(): AsyncIterableIterator<[string, FileSystemHandle]> {
-    const entries = await invokeTauri<NativeDirEntry[]>("native_fs_read_dir", { path: this.absolutePath });
+    const entries = await invokeTauri<NativeDirEntry[]>("native_fs_read_dir", { path: this.absolutePath, locale: currentLocale() });
     for (const entry of entries) {
       const childPath = joinNativePath(this.absolutePath, entry.name);
       if (entry.is_dir) {

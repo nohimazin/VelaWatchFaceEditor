@@ -10,6 +10,7 @@ import {
   type WatchfaceResource,
 } from "./model";
 import { withDiagnosticMessageKey } from "./diagnosticI18n";
+import { t } from "../i18n";
 import {
   FORMAT_RESOURCE_DEFINITION_MAP,
   FORMAT_STRUCTURE,
@@ -50,19 +51,23 @@ export function getDataSourceValidationError(
   device: DeviceType,
   value: string,
   fieldKey = "source",
-): { code: string; message: string } | null {
+): { code: string; message: string; params: Record<string, string> } | null {
   if (!value) return null;
   if (!DATA_SOURCE_PATTERN.test(value)) {
-    return { code: "invalid-data-source", message: `${fieldKey} 必须为指标名称或不带 0x 的十六进制代码` };
+    const params = { field: fieldKey };
+    return { code: "invalid-data-source", message: t("diagnostics.invalid-data-source", params), params };
   }
   if (/^[0-9a-fA-F]+$/.test(value) && value.length % 2 !== 0) {
-    return { code: "odd-length-data-source", message: `${fieldKey} 的十六进制代码必须为偶数长度` };
+    const params = { field: fieldKey };
+    return { code: "odd-length-data-source", message: t("diagnostics.odd-length-data-source", params), params };
   }
   if (/^[A-Za-z]/.test(value) && !getDeviceProfile(device).dataSources.codes[value]) {
-    return { code: "unknown-data-source", message: `未知数据源 ${value}` };
+    const params = { value };
+    return { code: "unknown-data-source", message: t("diagnostics.unknown-data-source", params), params };
   }
   if (!isDataSourceSupported(device, value)) {
-    return { code: "unsupported-device-data-source", message: `设备 ${device} 不支持数据源 ${value}` };
+    const params = { device, value };
+    return { code: "unsupported-device-data-source", message: t("diagnostics.unsupported-device-data-source", params), params };
   }
   return null;
 }
@@ -106,11 +111,11 @@ function validateReference(
 ): Diagnostic[] {
   if (!value) return [];
   if (!value.startsWith("@") || value.length === 1) {
-    return [item("error", "invalid-reference-syntax", `${field.key} 必须使用 @资源名`, location)];
+    return [item("error", "invalid-reference-syntax", `${field.key} 必须使用 @资源名`, location, { field: field.key })];
   }
   const allTargets = resourcesByName.get(refName(value)) ?? [];
   if (allTargets.length === 0) {
-    return [item("error", "missing-reference", `${field.key} 引用了不存在的资源 ${value}`, location)];
+    return [item("error", "missing-reference", `${field.key} 引用了不存在的资源 ${value}`, location, { field: field.key, value })];
   }
   if (field.referenceTypes && resourcesOfTypes(resourcesByName, value, field.referenceTypes).length === 0) {
     return [item(
@@ -118,6 +123,11 @@ function validateReference(
       "wrong-reference-type",
       `${field.key} 只能引用 ${field.referenceTypes.join("/")}，当前为 ${allTargets.map((target) => target.type).join("/")}`,
       location,
+      {
+        field: field.key,
+        expected: field.referenceTypes.join("/"),
+        actual: allTargets.map((target) => target.type).join("/"),
+      },
     )];
   }
   return [];
@@ -139,41 +149,42 @@ function validateFields(
       "unknown-manifest-attribute",
       `${capabilityTarget}.${key} 尚未进入格式规范，已原样保留但不能编译`,
       location,
+      { target: capabilityTarget, key },
     ));
   }
   for (const field of fields) {
     const value = attrs[field.key] ?? "";
     if (value && !isManifestAttributeSupported(device, capabilityTarget, field.key)) {
-      diagnostics.push(item("error", "unsupported-device-attribute", `设备 ${device} 不支持 ${capabilityTarget}.${field.key}`, location));
+      diagnostics.push(item("error", "unsupported-device-attribute", `设备 ${device} 不支持 ${capabilityTarget}.${field.key}`, location, { device, target: capabilityTarget, key: field.key }));
     }
     if (value && !isManifestAttributeValueSupported(device, capabilityTarget, field.key, value)) {
-      diagnostics.push(item("error", "unverified-manifest-value", `设备 ${device} 尚未验证 ${capabilityTarget}.${field.key}=${value} 的二进制编码`, location));
+      diagnostics.push(item("error", "unverified-manifest-value", `设备 ${device} 尚未验证 ${capabilityTarget}.${field.key}=${value} 的二进制编码`, location, { device, target: capabilityTarget, key: field.key, value }));
     }
     if (isFormatFieldRequired(field, attrs) && !value) {
-      diagnostics.push(item("error", "missing-attribute", `缺少必填属性 ${field.key}`, location));
+      diagnostics.push(item("error", "missing-attribute", `缺少必填属性 ${field.key}`, location, { field: field.key }));
       continue;
     }
     if (!value) continue;
     if (!isFormatFieldVisible(field, attrs)) {
-      diagnostics.push(item("error", "field-not-applicable", `${field.key} 不适用于当前 ${field.visibleWhen?.key} 设置`, location));
+      diagnostics.push(item("error", "field-not-applicable", `${field.key} 不适用于当前 ${field.visibleWhen?.key} 设置`, location, { field: field.key, condition: field.visibleWhen?.key ?? "" }));
     }
     if (field.type === "number") {
       const numeric = Number(value);
       if (!Number.isFinite(numeric)) {
-        diagnostics.push(item("error", "invalid-number", `${field.key} 必须为数字`, location));
+        diagnostics.push(item("error", "invalid-number", `${field.key} 必须为数字`, location, { field: field.key }));
       } else {
-        if (field.minimum !== undefined && numeric < field.minimum) diagnostics.push(item("error", "number-too-small", `${field.key} 不得小于 ${field.minimum}`, location));
-        if (field.maximum !== undefined && numeric > field.maximum) diagnostics.push(item("error", "number-too-large", `${field.key} 不得大于 ${field.maximum}`, location));
+        if (field.minimum !== undefined && numeric < field.minimum) diagnostics.push(item("error", "number-too-small", `${field.key} 不得小于 ${field.minimum}`, location, { field: field.key, min: String(field.minimum) }));
+        if (field.maximum !== undefined && numeric > field.maximum) diagnostics.push(item("error", "number-too-large", `${field.key} 不得大于 ${field.maximum}`, location, { field: field.key, max: String(field.maximum) }));
       }
     }
     if (field.enum && !field.enum.includes(value)) {
-      diagnostics.push(item("error", "invalid-option", `${field.key} 的值 ${value} 不是支持的预设选项`, location));
+      diagnostics.push(item("error", "invalid-option", `${field.key} 的值 ${value} 不是支持的预设选项`, location, { field: field.key, value }));
     }
     if (field.type === "boolean" && value !== "true" && value !== "false") {
-      diagnostics.push(item("error", "invalid-boolean", `${field.key} 只能为 true 或 false`, location));
+      diagnostics.push(item("error", "invalid-boolean", `${field.key} 只能为 true 或 false`, location, { field: field.key }));
     }
     if (field.type === "color" && !COLOR_PATTERN.test(value)) {
-      diagnostics.push(item("error", "invalid-color", `${field.key} 必须为 #RRGGBB`, location));
+      diagnostics.push(item("error", "invalid-color", `${field.key} 必须为 #RRGGBB`, location, { field: field.key }));
     }
     if (field.type === "reference") {
       diagnostics.push(...validateReference(value, field, resourcesByName, location));
@@ -187,7 +198,7 @@ function validateFields(
     if (field.type === "dataSource") {
       const err = getDataSourceValidationError(device, value, field.key);
       if (err) {
-        diagnostics.push(item("error", err.code, err.message, location));
+        diagnostics.push(item("error", err.code, err.message, location, err.params));
       }
     }
   }
@@ -200,9 +211,9 @@ function validateImageAsset(
   location: string,
 ): Diagnostic[] {
   const diagnostics: Diagnostic[] = [];
-  if (!/\.png$/i.test(path)) diagnostics.push(item("error", "invalid-image-extension", `图片资源必须使用 PNG：${path}`, location));
+  if (!/\.png$/i.test(path)) diagnostics.push(item("error", "invalid-image-extension", `图片资源必须使用 PNG：${path}`, location, { path }));
   const asset = project.assets[normalizePath(path)];
-  if (!asset) diagnostics.push(item("error", "missing-asset", `找不到文件 ${path}`, location));
+  if (!asset) diagnostics.push(item("error", "missing-asset", `找不到文件 ${path}`, location, { path }));
   return diagnostics;
 }
 
@@ -236,6 +247,7 @@ function validateChildren(
         "unknown-manifest-tag",
         `${resource.type} 的子元素 ${childTag} 尚未进入格式规范，已原样保留但不能编译`,
         childLocation,
+        { type: resource.type, tag: childTag },
       ));
       return;
     }
@@ -268,13 +280,13 @@ function validateResource(
   diagnostics.push(...validateChildren(project, resource, resourcesByName, location));
   diagnostics.push(...validateResourceSemanticRules(resource, location));
   if (!isManifestResourceSupported(project.device, resource.type)) {
-    diagnostics.push(item("error", "unsupported-device-resource", `设备 ${project.device} 不支持资源类型 ${resource.type}`, location));
+    diagnostics.push(item("error", "unsupported-device-resource", `设备 ${project.device} 不支持资源类型 ${resource.type}`, location, { device: project.device, type: resource.type }));
   }
   if (!name) diagnostics.push(item("error", "missing-name", "资源名称不能为空", location));
 
   for (const path of resourceAssetPaths(resource)) {
     if (resource.type === "File" && !project.assets[normalizePath(path)]) {
-      diagnostics.push(item("error", "missing-asset", `找不到文件 ${path}`, location));
+      diagnostics.push(item("error", "missing-asset", `找不到文件 ${path}`, location, { path }));
     }
   }
 
@@ -319,7 +331,7 @@ function validateResource(
     }
     const target = resourcesOfTypes(resourcesByName, resource.attrs.ref, ["Image", "ImageArray"])[0];
     if (target && target.attrs.recolorEnable !== "true") {
-      diagnostics.push(item("warning", "recolor-target-not-enabled", `引用资源 ${resource.attrs.ref} 未开启允许换色（recolorEnable="true"），跟随换色可能无法生效`, location));
+      diagnostics.push(item("warning", "recolor-target-not-enabled", `引用资源 ${resource.attrs.ref} 未开启允许换色（recolorEnable="true"），跟随换色可能无法生效`, location, { ref: resource.attrs.ref }));
     }
   }
 
@@ -335,8 +347,8 @@ function validateResource(
 function parseColorTable(value: string | undefined, key: string, diagnostics: Diagnostic[], location = "/Watchface"): string[] {
   if (!value) return [];
   const colors = value.split(",").map((entry) => entry.trim());
-  if (colors.some((color) => !COLOR_PATTERN.test(color))) diagnostics.push(item("error", "invalid-color-table", `${key} 必须是逗号分隔的 #RRGGBB 颜色`, location));
-  if (new Set(colors.map((color) => color.toLowerCase())).size !== colors.length) diagnostics.push(item("error", "duplicate-table-color", `${key} 不能包含重复颜色`, location));
+  if (colors.some((color) => !COLOR_PATTERN.test(color))) diagnostics.push(item("error", "invalid-color-table", `${key} 必须是逗号分隔的 #RRGGBB 颜色`, location, { key }));
+  if (new Set(colors.map((color) => color.toLowerCase())).size !== colors.length) diagnostics.push(item("error", "duplicate-table-color", `${key} 不能包含重复颜色`, location, { key }));
   return colors;
 }
 
@@ -347,7 +359,7 @@ function validateCompositeCycles(project: WatchfaceProject): Diagnostic[] {
   const visited = new Set<string>();
   const walk = (name: string, path: string[]) => {
     if (visiting.has(name)) {
-      diagnostics.push(item("error", "cyclic-composite-reference", `Widget/Slot 循环引用：${[...path, name].join(" -> ")}`, "Resources"));
+      diagnostics.push(item("error", "cyclic-composite-reference", `Widget/Slot 循环引用：${[...path, name].join(" -> ")}`, "Resources", { path: [...path, name].join(" -> ") }));
       return;
     }
     if (visited.has(name)) return;
@@ -374,6 +386,7 @@ export function validateProject(project: WatchfaceProject): Diagnostic[] {
       "unknown-manifest-extension",
       `未知 XML 节点已原样保留，但不能编译：${extension.xml.slice(0, 80)}`,
       "manifest.xml",
+      { xml: extension.xml.slice(0, 80) },
     ));
   }
   for (const resource of project.resources) {
@@ -386,10 +399,10 @@ export function validateProject(project: WatchfaceProject): Diagnostic[] {
   diagnostics.push(...validateRootSemanticRules(project.watchface, "/Watchface"));
   const deviceProfile = getDeviceProfile(project.device);
   if (project.watchface.width && Number(project.watchface.width) !== deviceProfile.width) {
-    diagnostics.push(item("error", "device-width-mismatch", `Watchface.width 必须等于设备宽度 ${deviceProfile.width}`, "/Watchface"));
+    diagnostics.push(item("error", "device-width-mismatch", `Watchface.width 必须等于设备宽度 ${deviceProfile.width}`, "/Watchface", { width: String(deviceProfile.width) }));
   }
   if (project.watchface.height && Number(project.watchface.height) !== deviceProfile.height) {
-    diagnostics.push(item("error", "device-height-mismatch", `Watchface.height 必须等于设备高度 ${deviceProfile.height}`, "/Watchface"));
+    diagnostics.push(item("error", "device-height-mismatch", `Watchface.height 必须等于设备高度 ${deviceProfile.height}`, "/Watchface", { height: String(deviceProfile.height) }));
   }
   parseColorTable(project.watchface.recolorTable, "recolorTable", diagnostics);
   const colorGroups = parseColorTable(project.watchface.colorGroupTable, "colorGroupTable", diagnostics);
@@ -401,17 +414,17 @@ export function validateProject(project: WatchfaceProject): Diagnostic[] {
     if (!resourceName) continue;
     for (const resource of resources) {
       const group = resource.attrs.colorGroup;
-      if (group && !colorGroups.some((color) => color.toLowerCase() === group.toLowerCase())) diagnostics.push(item("error", "unknown-color-group", `${resourceName} 的 colorGroup 不在 colorGroupTable 中`, "Resources"));
+      if (group && !colorGroups.some((color) => color.toLowerCase() === group.toLowerCase())) diagnostics.push(item("error", "unknown-color-group", `${resourceName} 的 colorGroup 不在 colorGroupTable 中`, "Resources", { name: resourceName }));
     }
     const declaredGroups = resources.map((resource) => resource.attrs.colorGroup).filter(Boolean).map((group) => group.toLowerCase());
     if (declaredGroups.length > 0 && colorGroups.length > 0 && !resources.some((resource) => !resource.attrs.colorGroup) && !declaredGroups.includes(colorGroups[0].toLowerCase())) {
-      diagnostics.push(item("error", "missing-first-color-group", `资源 ${resourceName} 缺少第一种颜色 ${colorGroups[0]}`, "Resources"));
+      diagnostics.push(item("error", "missing-first-color-group", `资源 ${resourceName} 缺少第一种颜色 ${colorGroups[0]}`, "Resources", { name: resourceName, color: colorGroups[0] }));
     }
     if (resources.length < 2) continue;
     const groups = resources.map((resource) => resource.attrs.colorGroup).filter(Boolean);
     const normalized = groups.map((group) => group.toLowerCase());
     const valid = colorGroups.length > 0 && groups.length === resources.length && new Set(normalized).size === groups.length;
-    if (!valid) diagnostics.push(item("error", "duplicate-resource-name", `资源名称 ${resourceName} 重复且颜色组定义不完整`, "Resources"));
+    if (!valid) diagnostics.push(item("error", "duplicate-resource-name", `资源名称 ${resourceName} 重复且颜色组定义不完整`, "Resources", { name: resourceName }));
   }
 
   for (const resource of project.resources) diagnostics.push(...validateResource(project, resource, resourcesByName));
@@ -440,7 +453,7 @@ export function validateProject(project: WatchfaceProject): Diagnostic[] {
 
   const usedAssets = new Set(project.resources.flatMap(resourceAssetPaths));
   for (const path of Object.keys(project.assets)) {
-    if (!usedAssets.has(path)) diagnostics.push(item("info", "unused-asset", `文件未被 manifest.xml 引用：${path}`, "项目文件"));
+    if (!usedAssets.has(path)) diagnostics.push(item("info", "unused-asset", `文件未被 manifest.xml 引用：${path}`, "项目文件", { path }));
   }
   return sortDiagnostics(diagnostics);
 }

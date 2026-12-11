@@ -4,6 +4,10 @@ use serde::{Deserialize, Serialize};
 
 mod adb;
 
+fn is_ja_locale(locale: &str) -> bool {
+    locale.starts_with("ja")
+}
+
 #[derive(Serialize, Deserialize, Debug, Clone)]
 pub struct NativeDirEntry {
     pub name: String,
@@ -20,8 +24,13 @@ pub struct PathExistsResult {
 }
 
 #[tauri::command]
-async fn pick_project_directory(default_path: Option<String>) -> Result<Option<String>, String> {
-    let mut dialog = rfd::AsyncFileDialog::new().set_title("选择表盘项目目录");
+async fn pick_project_directory(default_path: Option<String>, locale: String) -> Result<Option<String>, String> {
+    let title = if is_ja_locale(&locale) {
+        "文字盤プロジェクトのフォルダーを選択"
+    } else {
+        "选择表盘项目目录"
+    };
+    let mut dialog = rfd::AsyncFileDialog::new().set_title(title);
     if let Some(ref path) = default_path {
         dialog = dialog.set_directory(path);
     }
@@ -30,10 +39,14 @@ async fn pick_project_directory(default_path: Option<String>) -> Result<Option<S
 }
 
 #[tauri::command]
-fn native_fs_read_dir(path: String) -> Result<Vec<NativeDirEntry>, String> {
+fn native_fs_read_dir(path: String, locale: String) -> Result<Vec<NativeDirEntry>, String> {
     let dir = Path::new(&path);
     if !dir.is_dir() {
-        return Err(format!("'{}' 不是目录或不存在", path));
+        return Err(if is_ja_locale(&locale) {
+            format!("'{}' はディレクトリではないか、存在しません", path)
+        } else {
+            format!("'{}' 不是目录或不存在", path)
+        });
     }
     let read = fs::read_dir(dir).map_err(|e| e.to_string())?;
     let mut entries = Vec::new();
@@ -61,22 +74,46 @@ fn native_fs_read_dir(path: String) -> Result<Vec<NativeDirEntry>, String> {
 }
 
 #[tauri::command]
-fn native_fs_read_file(path: String) -> Result<Vec<u8>, String> {
-    fs::read(&path).map_err(|e| format!("读取文件失败 '{}': {}", path, e))
+fn native_fs_read_file(path: String, locale: String) -> Result<Vec<u8>, String> {
+    fs::read(&path).map_err(|e| {
+        if is_ja_locale(&locale) {
+            format!("ファイルの読み込みに失敗しました '{}': {}", path, e)
+        } else {
+            format!("读取文件失败 '{}': {}", path, e)
+        }
+    })
 }
 
 #[tauri::command]
-fn native_fs_write_file(path: String, content: Vec<u8>) -> Result<(), String> {
+fn native_fs_write_file(path: String, content: Vec<u8>, locale: String) -> Result<(), String> {
     let file_path = Path::new(&path);
     if let Some(parent) = file_path.parent() {
-        fs::create_dir_all(parent).map_err(|e| format!("创建目录失败 '{}': {}", parent.display(), e))?;
+        fs::create_dir_all(parent).map_err(|e| {
+            if is_ja_locale(&locale) {
+                format!("ディレクトリの作成に失敗しました '{}': {}", parent.display(), e)
+            } else {
+                format!("创建目录失败 '{}': {}", parent.display(), e)
+            }
+        })?;
     }
-    fs::write(file_path, content).map_err(|e| format!("写入文件失败 '{}': {}", path, e))
+    fs::write(file_path, content).map_err(|e| {
+        if is_ja_locale(&locale) {
+            format!("ファイルの書き込みに失敗しました '{}': {}", path, e)
+        } else {
+            format!("写入文件失败 '{}': {}", path, e)
+        }
+    })
 }
 
 #[tauri::command]
-fn native_fs_create_dir(path: String) -> Result<(), String> {
-    fs::create_dir_all(&path).map_err(|e| format!("创建目录失败 '{}': {}", path, e))
+fn native_fs_create_dir(path: String, locale: String) -> Result<(), String> {
+    fs::create_dir_all(&path).map_err(|e| {
+        if is_ja_locale(&locale) {
+            format!("ディレクトリの作成に失敗しました '{}': {}", path, e)
+        } else {
+            format!("创建目录失败 '{}': {}", path, e)
+        }
+    })
 }
 
 #[tauri::command]

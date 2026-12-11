@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { diagnosticMessageKey, DIAGNOSTIC_MESSAGE_KEYS, withDiagnosticMessageKey } from "./diagnosticI18n";
+import { diagnosticMessageKey, DIAGNOSTIC_MESSAGE_KEYS, translateDiagnosticLocation, withDiagnosticMessageKey } from "./diagnosticI18n";
 import { translateOr } from "../i18n";
 import { jaJP } from "../i18n/locales/ja-JP";
 import { zhCN } from "../i18n/locales/zh-CN";
@@ -40,5 +40,14 @@ describe("Diagnostic translation keys", () => {
     useLanguageStore.setState({ language: "zh-CN", initialized: true });
     expect(translateOr(diagnostic.messageKey, diagnostic.message, diagnostic.messageParams)).toBe("语言 xx 重复");
     expect(diagnostic.message).toBe("Language xx repeats");
+  });
+
+  it("localizes pseudo locations and leaves real paths unchanged", () => {
+    expect(translateDiagnosticLocation("编辑器设置")).toBe("编辑器设置");
+    useLanguageStore.setState({ language: "ja-JP", initialized: true });
+    expect(translateDiagnosticLocation("编辑器设置")).toBe("エディター設定");
+    expect(translateDiagnosticLocation("项目文件")).toBe("プロジェクトファイル");
+    expect(translateDiagnosticLocation("Resources/Image[@name='x']")).toBe("Resources/Image[@name='x']");
+    useLanguageStore.setState({ language: "zh-CN", initialized: true });
   });
 });

@@ -16,7 +16,7 @@ export function findDiagnosticTarget(project: WatchfaceProject, location: string
   if (resourceMatch) {
     const [, type, name] = resourceMatch;
     // 1.1 精准匹配类型与名称
-    if (name && name !== "?" && name !== "未命名") {
+    if (name && name !== "?") {
       const exact = project.resources.find(
         (entry) => entry.type === type && (entry.attrs.name ?? "") === name,
       );
@@ -33,7 +33,7 @@ export function findDiagnosticTarget(project: WatchfaceProject, location: string
       if (nameMatch) return { kind: "resource", resourceId: nameMatch.id };
     }
 
-    // 1.2 无名资源或占位名（如 '?' 或未命名）或无 @name 声明：回退到同类型首个无名资源，或同类型首个资源
+    // 1.2 无名资源或占位名（如 '?'）或无 @name 声明：回退到同类型首个无名资源，或同类型首个资源
     const unnamedResource = project.resources.find(
       (entry) => entry.type === type && !(entry.attrs.name ?? "").trim(),
     );

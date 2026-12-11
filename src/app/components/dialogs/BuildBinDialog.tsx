@@ -14,6 +14,7 @@ import { createId, getDeviceDefinition, type Diagnostic } from "../../core/model
 import { withDiagnosticMessageKey } from "../../core/diagnosticI18n";
 import { useTranslation } from "../../i18n";
 import type { TranslationKey } from "../../i18n";
+import { translateDiagnosticLocation } from "../../core/diagnosticI18n";
 
 const BUILD_STAGE_KEYS: Record<CompileProgress["stage"], TranslationKey> = {
   prepare: "build.prepareAssets",
@@ -180,7 +181,7 @@ export function BuildBinDialog({
           <div className="boundary-errors">
             {buildDiagnostics.map((entry) => (
               <div key={entry.id}>
-                <code>{entry.location}</code>
+                <code>{translateDiagnosticLocation(entry.location)}</code>
                 <span>{translateOr(entry.messageKey, entry.message, entry.messageParams)}</span>
               </div>
             ))}

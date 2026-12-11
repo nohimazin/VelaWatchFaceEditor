@@ -1,4 +1,5 @@
 import { createTauriDirectoryHandle, isTauriApp } from "./nativeFileSystem";
+import { t } from "../i18n";
 
 const DATABASE_NAME = "mi-watchface-editor";
 const DATABASE_VERSION = 1;
@@ -31,15 +32,15 @@ interface StoredProjectRecord {
 function requestResult<T>(request: IDBRequest<T>): Promise<T> {
   return new Promise((resolve, reject) => {
     request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error ?? new Error("IndexedDB 操作失败"));
+    request.onerror = () => reject(request.error ?? new Error(t("error.indexDbOperation")));
   });
 }
 
 function transactionDone(transaction: IDBTransaction): Promise<void> {
   return new Promise((resolve, reject) => {
     transaction.oncomplete = () => resolve();
-    transaction.onerror = () => reject(transaction.error ?? new Error("IndexedDB 事务失败"));
-    transaction.onabort = () => reject(transaction.error ?? new Error("IndexedDB 事务已中止"));
+    transaction.onerror = () => reject(transaction.error ?? new Error(t("error.indexDbTransaction")));
+    transaction.onabort = () => reject(transaction.error ?? new Error(t("error.indexDbAborted")));
   });
 }
 
@@ -174,7 +175,7 @@ export async function rememberProjectDirectory(
     const projectPath = nativePath || `${directory.name}/description.xml`;
     const projects: RecentProjectDirectory[] = [{
       directory,
-      projectName: projectName || "未命名表盘",
+      projectName: projectName || t("project.untitled"),
       projectPath,
       ...(nativePath ? { absolutePath: nativePath } : {}),
     }, ...remaining].slice(0, MAX_RECENT_PROJECTS);
