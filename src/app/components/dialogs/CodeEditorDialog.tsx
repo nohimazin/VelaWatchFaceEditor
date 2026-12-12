@@ -25,6 +25,13 @@ import {
   type CodeEditorStats,
 } from "../editor/CodeMirrorEditor";
 
+const SAVE_FEEDBACK_KEYS = {
+  saving: "codeEditor.savingFeedback",
+  saved: "codeEditor.savedFeedback",
+} as const;
+
+type SaveFeedback = keyof typeof SAVE_FEEDBACK_KEYS;
+
 export interface CodeEditorDialogProps {
   open: boolean;
   assetPath: string;
@@ -48,7 +55,7 @@ export const CodeEditorDialog = memo(function CodeEditorDialog({
   const [canUndo, setCanUndo] = useState(false);
   const [canRedo, setCanRedo] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
-  const [saveFeedback, setSaveFeedback] = useState<string | null>(null);
+  const [saveFeedback, setSaveFeedback] = useState<SaveFeedback | null>(null);
   const [copied, setCopied] = useState(false);
   const [stats, setStats] = useState<CodeEditorStats>({
     line: 1,
@@ -101,11 +108,11 @@ export const CodeEditorDialog = memo(function CodeEditorDialog({
   const handleSave = useCallback(async (): Promise<boolean> => {
     if (isSaving) return false;
     setIsSaving(true);
-    setSaveFeedback(t("codeEditor.savingFeedback"));
+    setSaveFeedback("saving");
     try {
       await onSave(content);
       setLastSavedContent(content);
-      setSaveFeedback(t("codeEditor.savedFeedback"));
+      setSaveFeedback("saved");
       setTimeout(() => setSaveFeedback(null), 2500);
       return true;
     } catch (error) {
@@ -122,7 +129,7 @@ export const CodeEditorDialog = memo(function CodeEditorDialog({
     } finally {
       setIsSaving(false);
     }
-  }, [content, isSaving, onSave, t]);
+  }, [content, isSaving, onSave]);
 
   // 还原修改
   const handleReset = useCallback(() => {
@@ -339,7 +346,7 @@ export const CodeEditorDialog = memo(function CodeEditorDialog({
           </div>
           <div className="code-editor-status-right">
             {saveFeedback ? (
-              <span className="code-editor-status-feedback">{saveFeedback}</span>
+              <span className="code-editor-status-feedback">{t(SAVE_FEEDBACK_KEYS[saveFeedback])}</span>
             ) : diagnostics && diagnostics.length > 0 ? (
               <span className="code-editor-status-dirty" style={{ color: "#ef4444" }}>
                 {t("codeEditor.parseIssues", { count: diagnostics.length })}

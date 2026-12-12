@@ -286,7 +286,7 @@ export function ResourceReferenceSelect({
   allowPreviewResources = false,
   onChange,
 }: ResourceReferenceSelectProps) {
-  const { t } = useTranslation();
+  const { t, language } = useTranslation();
   const getOptions = useCallback((): ComboboxOption[] => {
     const validResources = allowPreviewResources
       ? resources
@@ -304,7 +304,7 @@ export function ResourceReferenceSelect({
       options.unshift({ value, label: value, detail: t("inspector.invalidReference") });
     }
     return options;
-  }, [allowPreviewResources, project, resources, value, t]);
+  }, [allowPreviewResources, project, resources, value, t, language]);
 
   return <ComboboxInput id={id} value={value} options={getOptions} disabled={disabled} placeholder={t("common.notSet")} onChange={onChange} />;
 }

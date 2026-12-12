@@ -260,6 +260,7 @@ export class TauriDirectoryHandle {
     await invokeTauri("native_fs_remove_entry", {
       path: childPath,
       recursive: options?.recursive ?? false,
+      locale: currentLocale(),
     });
   }
 

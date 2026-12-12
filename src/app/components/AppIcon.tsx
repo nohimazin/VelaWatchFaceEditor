@@ -14,7 +14,7 @@ export function AppIcon({ size = 32, className = "", style, ...props }: AppIconP
       height={size}
       className={className}
       style={{ display: "inline-block", verticalAlign: "middle", flexShrink: 0, ...style }}
-      aria-label="Vela Watch Face Editor Icon"
+      aria-hidden="true"
       {...props}
     >
       <defs>

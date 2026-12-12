@@ -35,7 +35,7 @@ const DATA_SOURCE_CATEGORIES: Array<{
 ];
 
 export function MetricsDrawer({ open, onClose }: MetricsDrawerProps) {
-  const { t } = useTranslation();
+  const { t, language } = useTranslation();
   const project = useEditorStore((state) => state.project);
   const previewMetrics = useEditorStore((state) => state.previewMetrics);
   const setPreviewMetric = useEditorStore((state) => state.setPreviewMetric);
@@ -63,7 +63,7 @@ export function MetricsDrawer({ open, onClose }: MetricsDrawerProps) {
       source,
       label: translateDataSourceUnknown(source),
     }));
-  }, [t]);
+  }, [t, language]);
 
   // 搜索与分类过滤
   const filteredSources = useMemo(() => {

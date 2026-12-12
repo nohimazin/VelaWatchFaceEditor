@@ -48,7 +48,13 @@ fn native_fs_read_dir(path: String, locale: String) -> Result<Vec<NativeDirEntry
             format!("'{}' 不是目录或不存在", path)
         });
     }
-    let read = fs::read_dir(dir).map_err(|e| e.to_string())?;
+    let read = fs::read_dir(dir).map_err(|e| {
+        if is_ja_locale(&locale) {
+            format!("ディレクトリの読み込みに失敗しました '{}': {}", path, e)
+        } else {
+            format!("读取目录失败 '{}': {}", path, e)
+        }
+    })?;
     let mut entries = Vec::new();
     for entry in read.flatten() {
         let name = entry.file_name().to_string_lossy().to_string();
@@ -117,30 +123,49 @@ fn native_fs_create_dir(path: String, locale: String) -> Result<(), String> {
 }
 
 #[tauri::command]
-fn native_fs_remove_entry(path: String, recursive: bool) -> Result<(), String> {
+fn native_fs_remove_entry(path: String, recursive: bool, locale: String) -> Result<(), String> {
     let p = Path::new(&path);
     if !p.exists() {
         return Ok(());
     }
+    let message = |e: std::io::Error| {
+        if is_ja_locale(&locale) {
+            format!("削除に失敗しました '{}': {}", path, e)
+        } else {
+            format!("删除失败 '{}': {}", path, e)
+        }
+    };
     if p.is_dir() {
         if recursive {
-            fs::remove_dir_all(p).map_err(|e| e.to_string())
+            fs::remove_dir_all(p).map_err(message)
         } else {
-            fs::remove_dir(p).map_err(|e| e.to_string())
+            fs::remove_dir(p).map_err(message)
         }
     } else {
-        fs::remove_file(p).map_err(|e| e.to_string())
+        fs::remove_file(p).map_err(message)
     }
 }
 
 #[tauri::command]
-fn native_fs_rename_entry(old_path: String, new_path: String) -> Result<(), String> {
+fn native_fs_rename_entry(old_path: String, new_path: String, locale: String) -> Result<(), String> {
     let src = Path::new(&old_path);
     let dst = Path::new(&new_path);
     if let Some(parent) = dst.parent() {
-        fs::create_dir_all(parent).map_err(|e| e.to_string())?;
+        fs::create_dir_all(parent).map_err(|e| {
+            if is_ja_locale(&locale) {
+                format!("ディレクトリの作成に失敗しました '{}': {}", parent.display(), e)
+            } else {
+                format!("创建目录失败 '{}': {}", parent.display(), e)
+            }
+        })?;
     }
-    fs::rename(src, dst).map_err(|e| e.to_string())
+    fs::rename(src, dst).map_err(|e| {
+        if is_ja_locale(&locale) {
+            format!("名前の変更に失敗しました '{}': {}", old_path, e)
+        } else {
+            format!("重命名失败 '{}': {}", old_path, e)
+        }
+    })
 }
 
 #[tauri::command]

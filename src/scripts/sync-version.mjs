@@ -62,7 +62,7 @@ function syncVersion(specifiedVersion) {
   if (fs.existsSync(tauriConfPath)) {
     const original = fs.readFileSync(tauriConfPath, 'utf8');
     let updated = original.replace(/"version"\s*:\s*"[^"]+"/, `"version": "${version}"`);
-    updated = updated.replace(/"title"\s*:\s*"Vela 表盘编辑器[^"]*"/, `"title": "Vela 表盘编辑器 v${version}"`);
+    updated = updated.replace(/"title"\s*:\s*"Vela Watch Face Editor[^"]*"/, `"title": "Vela Watch Face Editor v${version}"`);
     if (updated !== original) {
       fs.writeFileSync(tauriConfPath, updated, 'utf8');
       updatedFiles.push('tauri.conf.json');
