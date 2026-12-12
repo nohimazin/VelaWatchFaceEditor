@@ -87,7 +87,7 @@ export function BuildBinDialog({
             severity: "error",
             code: "project-changed-during-build",
             message: t("build.changedDuringBuild"),
-            location: t("build.title"),
+            location: "build-output",
           }),
         ]);
       }

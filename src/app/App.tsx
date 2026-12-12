@@ -235,7 +235,7 @@ export function App() {
           severity: "warning",
           code: "directory-restore-error",
           message: error instanceof Error ? t("file.cannotRestoreWithReason", { reason: error.message }) : t("file.cannotRestore"),
-          location: t("file.lastProjectDirectory"),
+          location: "last-project-directory",
           messageParams: { detail: error instanceof Error ? error.message : "" },
         })]);
       })
@@ -302,7 +302,7 @@ export function App() {
         severity: "error",
         code: "directory-open-error",
         message: error instanceof Error ? error.message : t("file.cannotParseSelection"),
-        location: t("file.virtualFileSystem"),
+        location: "virtual-file-system",
         messageParams: { detail: error instanceof Error ? error.message : "" },
       })]);
     } finally {
@@ -324,7 +324,7 @@ export function App() {
           code: "directory-open-error",
           message: error instanceof Error ? error.message : t("file.cannotOpenSystem"),
           messageParams: { detail: error instanceof Error ? error.message : "" },
-          location: t("file.systemDialog"),
+          location: "system-dialog",
         })]);
         return;
       }
@@ -339,7 +339,7 @@ export function App() {
           code: "directory-open-error",
           message: error instanceof Error ? error.message : t("file.cannotOpen"),
           messageParams: { detail: error instanceof Error ? error.message : "" },
-          location: t("file.directorySelection"),
+          location: "directory-selection",
         })]);
         return;
       }
@@ -378,7 +378,7 @@ export function App() {
         code: "directory-open-error",
         message: error instanceof Error ? error.message : t("file.cannotOpen"),
         messageParams: { detail: error instanceof Error ? error.message : "" },
-        location: t("file.directorySelection"),
+        location: "directory-selection",
       })]);
     } finally {
       setLoadProgress(null);

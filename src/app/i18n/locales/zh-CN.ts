@@ -1187,6 +1187,7 @@ export const zhCN = {
     "invalid-boolean": "{field} 只能为 true 或 false",
     "invalid-color": "{field} 必须为 #RRGGBB",
     "invalid-pattern": "{field} 格式无效：{detail}",
+    "invalid-watchface-id": "{field} 必须为 9 位或 12 位数字",
     "invalid-image-extension": "图片资源必须使用 PNG：{path}",
     "missing-asset": "找不到文件 {path}",
     "unsupported-device-resource": "设备 {device} 不支持资源类型 {type}",

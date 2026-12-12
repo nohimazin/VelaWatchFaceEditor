@@ -1184,6 +1184,7 @@ export const jaJP = {
     "invalid-boolean": "{field} は true または false のみ使用できます",
     "invalid-color": "{field} は #RRGGBB 形式である必要があります",
     "invalid-pattern": "{field} の形式が無効です: {detail}",
+    "invalid-watchface-id": "{field} は 9 桁または 12 桁の数字である必要があります",
     "invalid-image-extension": "画像リソースは PNG を使用する必要があります: {path}",
     "missing-asset": "ファイル {path} が見つかりません",
     "unsupported-device-resource": "デバイス {device} はリソース種別 {type} をサポートしていません",

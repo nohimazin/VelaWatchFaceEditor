@@ -69,12 +69,12 @@ describe("locale dictionaries", () => {
     expect(new Set(jaKeys).size).toBe(jaKeys.length);
   });
 
-  it("字典键总数为 1375，且各命名空间数量符合设计", () => {
-    expect(jaKeys).toHaveLength(1375);
+  it("字典键总数为 1376，且各命名空间数量符合设计", () => {
+    expect(jaKeys).toHaveLength(1376);
     expect(Object.keys(jaJP)).toHaveLength(22);
     expect(Object.keys(jaJP.dataSource)).toHaveLength(166);
     expect(Object.keys(jaJP.metrics.category)).toHaveLength(4);
-    expect(flattenKeys(jaJP.diagnostics)).toHaveLength(88);
+    expect(flattenKeys(jaJP.diagnostics)).toHaveLength(89);
 
     const diagnosticsUiKeys = new Set([
       "title",
@@ -89,7 +89,7 @@ describe("locale dictionaries", () => {
     const diagnosticCodes = Object.keys(jaJP.diagnostics).filter(
       (key) => !diagnosticsUiKeys.has(key),
     );
-    expect(diagnosticCodes).toHaveLength(78);
+    expect(diagnosticCodes).toHaveLength(79);
   });
 
   it("所有叶子值均为字符串，且仅 common.emptyText 为有意空字符串", () => {

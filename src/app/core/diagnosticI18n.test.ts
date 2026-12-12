@@ -12,7 +12,7 @@ const diagnosticCodes = Object.keys(jaJP.diagnostics).filter((key) =>
 describe("Diagnostic translation keys", () => {
   it("explicitly maps every diagnostic dictionary key in both locales", () => {
     expect([...new Set(DIAGNOSTIC_MESSAGE_KEYS.map(([, key]) => key))].map((key) => key.slice("diagnostics.".length)).sort()).toEqual(diagnosticCodes.sort());
-    expect(diagnosticMessageKey("invalid-watchface-id")).toBe("diagnostics.invalid-pattern");
+    expect(diagnosticMessageKey("invalid-watchface-id")).toBe("diagnostics.invalid-watchface-id");
     for (const code of diagnosticCodes) {
       const key = diagnosticMessageKey(code);
       expect(key).toBe(`diagnostics.${code}`);
@@ -42,12 +42,31 @@ describe("Diagnostic translation keys", () => {
     expect(diagnostic.message).toBe("Language xx repeats");
   });
 
+  it("renders the watchface ID pattern error without the spec's Chinese detail", () => {
+    const diagnostic = withDiagnosticMessageKey({
+      code: "invalid-watchface-id",
+      message: "表盘 ID 必须为 9 位或 12 位数字",
+      messageParams: { field: "id", detail: "表盘 ID 必须为 9 位或 12 位数字" },
+    });
+    useLanguageStore.setState({ language: "ja-JP", initialized: true });
+    expect(translateOr(diagnostic.messageKey, diagnostic.message, diagnostic.messageParams)).toBe(
+      "id は 9 桁または 12 桁の数字である必要があります",
+    );
+    useLanguageStore.setState({ language: "zh-CN", initialized: true });
+  });
+
   it("localizes pseudo locations and leaves real paths unchanged", () => {
     expect(translateDiagnosticLocation("编辑器设置")).toBe("编辑器设置");
     useLanguageStore.setState({ language: "ja-JP", initialized: true });
     expect(translateDiagnosticLocation("编辑器设置")).toBe("エディター設定");
     expect(translateDiagnosticLocation("项目文件")).toBe("プロジェクトファイル");
+    expect(translateDiagnosticLocation("last-project-directory")).toBe("前回のプロジェクトディレクトリ");
+    expect(translateDiagnosticLocation("virtual-file-system")).toBe("仮想ファイルシステム");
+    expect(translateDiagnosticLocation("system-dialog")).toBe("システムダイアログ");
+    expect(translateDiagnosticLocation("directory-selection")).toBe("ディレクトリ選択");
+    expect(translateDiagnosticLocation("build-output")).toBe("BIN コンパイル");
     expect(translateDiagnosticLocation("Resources/Image[@name='x']")).toBe("Resources/Image[@name='x']");
     useLanguageStore.setState({ language: "zh-CN", initialized: true });
+    expect(translateDiagnosticLocation("build-output")).toBe("编译BIN");
   });
 });

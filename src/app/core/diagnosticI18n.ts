@@ -25,7 +25,7 @@ export const DIAGNOSTIC_MESSAGE_KEYS = [
   ["invalid-boolean", "diagnostics.invalid-boolean"],
   ["invalid-color", "diagnostics.invalid-color"],
   ["invalid-pattern", "diagnostics.invalid-pattern"],
-  ["invalid-watchface-id", "diagnostics.invalid-pattern"],
+  ["invalid-watchface-id", "diagnostics.invalid-watchface-id"],
   ["invalid-image-extension", "diagnostics.invalid-image-extension"],
   ["missing-asset", "diagnostics.missing-asset"],
   ["unsupported-device-resource", "diagnostics.unsupported-device-resource"],
@@ -101,6 +101,11 @@ export function withDiagnosticMessageKey<T extends Pick<Diagnostic, "code">>(dia
 const DIAGNOSTIC_LOCATION_KEYS: Record<string, TranslationKey> = {
   "编辑器设置": "settings.editorSettings",
   "项目文件": "file.projectFiles",
+  "last-project-directory": "file.lastProjectDirectory",
+  "virtual-file-system": "file.virtualFileSystem",
+  "system-dialog": "file.systemDialog",
+  "directory-selection": "file.directorySelection",
+  "build-output": "build.title",
 };
 
 export function translateDiagnosticLocation(location: string): string {
