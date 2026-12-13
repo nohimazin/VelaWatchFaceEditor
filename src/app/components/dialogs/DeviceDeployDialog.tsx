@@ -41,6 +41,19 @@ function logTone(text: string): string {
   return "#e5e7eb";
 }
 
+/** `adb devices` の状態トークンを、現在の UI 言語の表示名へ変換する。 */
+const ADB_STATE_LABEL_KEYS: Record<string, TranslationKey> = {
+  device: "deploy.adbConnected",
+  offline: "deploy.deviceStateOffline",
+  unauthorized: "deploy.deviceStateUnauthorized",
+  "no permissions": "deploy.deviceStateNoPermissions",
+};
+
+function adbStateLabel(state: string, t: (key: TranslationKey) => string): string {
+  const key = ADB_STATE_LABEL_KEYS[state];
+  return key ? t(key) : state;
+}
+
 interface DeviceDeployDialogProps {
   open: boolean;
   onClose: () => void;
@@ -471,7 +484,7 @@ export function DeviceDeployDialog({
                 ) : (
                   devices.map((d) => (
                     <option key={d.id} value={d.id}>
-                      {t("deploy.deviceInstance", { id: d.id, state: d.state })}
+                      {t("deploy.deviceInstance", { id: d.id, state: adbStateLabel(d.state, t) })}
                     </option>
                   ))
                 )}

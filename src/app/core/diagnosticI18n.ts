@@ -101,6 +101,8 @@ export function withDiagnosticMessageKey<T extends Pick<Diagnostic, "code">>(dia
 const DIAGNOSTIC_LOCATION_KEYS: Record<string, TranslationKey> = {
   "编辑器设置": "settings.editorSettings",
   "项目文件": "file.projectFiles",
+  "project-directory": "file.projectDirectory",
+  "virtual-project-directory": "file.virtualProjectDirectory",
   "last-project-directory": "file.lastProjectDirectory",
   "virtual-file-system": "file.virtualFileSystem",
   "system-dialog": "file.systemDialog",

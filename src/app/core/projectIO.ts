@@ -13,7 +13,7 @@ import { parseDescription, serializeDescription } from "./description";
 import { parseManifest, serializeManifest } from "./xml";
 import { createLvglPreview, decodeLvglImage } from "./lvglImageDecoder";
 import { withDiagnosticMessageKey } from "./diagnosticI18n";
-import { t } from "../i18n";
+import { t, type LocaleContextPayload, type TranslationKey } from "../i18n";
 
 export const PROJECT_PREVIEW_DIRECTORY = "_preview";
 export const PROJECT_RESOURCES_DIRECTORY = "resources";
@@ -141,7 +141,9 @@ export interface ResourceLibrarySnapshot {
 
 export interface ProjectLoadProgress {
   phase: "scanning" | "reading" | "parsing" | "done";
-  message: string;
+  /** 表示時に現在の UI 言語で翻訳するためのキー。 */
+  messageKey: TranslationKey;
+  messageParams?: LocaleContextPayload;
   current?: number;
   total?: number;
   percent?: number;
@@ -184,7 +186,7 @@ export async function readResourceLibrary(
   currentAssets: Record<string, ProjectAsset> = {},
   onProgress?: (progress: ProjectLoadProgress) => void,
 ): Promise<ResourceLibrarySnapshot> {
-  onProgress?.({ phase: "scanning", message: t("file.scanningResources"), percent: 10 });
+  onProgress?.({ phase: "scanning", messageKey: "file.scanningResources", percent: 10 });
   let resources: FileSystemDirectoryHandle;
   try {
     resources = await projectDirectory.getDirectoryHandle(PROJECT_RESOURCES_DIRECTORY);
@@ -220,7 +222,8 @@ export async function readResourceLibrary(
     if (count % 5 === 0 || count === total) {
       onProgress?.({
         phase: "reading",
-        message: t("file.loadingResourcesProgress", { count, total }),
+        messageKey: "file.loadingResourcesProgress",
+        messageParams: { count, total },
         current: count,
         total,
         percent: total > 0 ? Math.round(15 + (count / total) * 75) : 85,
@@ -228,7 +231,7 @@ export async function readResourceLibrary(
       });
     }
   }
-  onProgress?.({ phase: "done", message: t("file.resourcesReady"), percent: 100 });
+  onProgress?.({ phase: "done", messageKey: "file.resourcesReady", percent: 100 });
   return { assets, folders: folders.sort() };
 }
 
@@ -236,7 +239,7 @@ export async function importProjectFromEntries(
   entries: { path: string; file: File }[],
   directories: string[],
   device: DeviceType,
-  rootName = t("file.projectDirectory"),
+  rootName = "project-directory",
   onProgress?: (progress: ProjectLoadProgress) => void,
 ): Promise<ParseResult> {
   const manifests = entries.filter((entry) => entry.path.endsWith("manifest.xml"));
@@ -277,7 +280,7 @@ export async function importProjectFromEntries(
     };
   }
 
-  onProgress?.({ phase: "scanning", message: t("file.readingConfig"), percent: 20 });
+  onProgress?.({ phase: "scanning", messageKey: "file.readingConfig", percent: 20 });
   const descriptionEntry = entries.find((entry) => entry.path === PROJECT_DESCRIPTION_PATH);
   let description: ReturnType<typeof parseDescription> | null = null;
   if (descriptionEntry) {
@@ -327,7 +330,8 @@ export async function importProjectFromEntries(
 
   onProgress?.({
     phase: "reading",
-    message: totalAssets > 0 ? t("file.loadingResourcesProgress", { count: 0, total: totalAssets }) : t("file.preparingResources"),
+    messageKey: totalAssets > 0 ? "file.loadingResourcesProgress" : "file.preparingResources",
+    messageParams: totalAssets > 0 ? { count: 0, total: totalAssets } : undefined,
     current: 0,
     total: totalAssets,
     percent: 25,
@@ -352,7 +356,8 @@ export async function importProjectFromEntries(
       const percent = totalAssets > 0 ? Math.round(25 + (loadedCount / totalAssets) * 60) : 85;
       onProgress?.({
         phase: "reading",
-        message: t("file.loadingResourcesProgress", { count: loadedCount, total: totalAssets }),
+        messageKey: "file.loadingResourcesProgress",
+        messageParams: { count: loadedCount, total: totalAssets },
         current: loadedCount,
         total: totalAssets,
         percent,
@@ -371,11 +376,11 @@ export async function importProjectFromEntries(
     applyDescription(project, description);
     project.assets = assets;
     project.assetFolders = assetFolders;
-    onProgress?.({ phase: "done", message: t("file.newProjectReady"), percent: 100 });
+    onProgress?.({ phase: "done", messageKey: "file.newProjectReady", percent: 100 });
     return { project, diagnostics: [], blocked: false, newProject: true };
   }
 
-  onProgress?.({ phase: "parsing", message: t("file.parsingManifest"), percent: 90 });
+  onProgress?.({ phase: "parsing", messageKey: "file.parsingManifest", percent: 90 });
   const result = parseManifest(
     await manifests[0].file.text(),
     resolvedDevice,
@@ -394,7 +399,7 @@ export async function importProjectFromEntries(
       location: PROJECT_DESCRIPTION_PATH,
     }));
   }
-  onProgress?.({ phase: "done", message: t("file.projectLoaded"), percent: 100 });
+  onProgress?.({ phase: "done", messageKey: "file.projectLoaded", percent: 100 });
   return result;
 }
 
@@ -403,7 +408,7 @@ export async function importProjectDirectory(
   device: DeviceType,
   onProgress?: (progress: ProjectLoadProgress) => void,
 ): Promise<ParseResult> {
-  onProgress?.({ phase: "scanning", message: t("file.scanningProject"), percent: 10 });
+  onProgress?.({ phase: "scanning", messageKey: "file.scanningProject", percent: 10 });
   const directories: string[] = [];
   const entries = await collectDirectoryFiles(directory, "", directories);
   return importProjectFromEntries(entries, directories, device, directory.name, onProgress);
@@ -413,9 +418,9 @@ export async function importProjectVirtualFiles(
   virtualEntries: { path: string; file: File }[],
   device: DeviceType = "O66",
   onProgress?: (progress: ProjectLoadProgress) => void,
-  rootName = t("file.virtualProjectDirectory"),
+  rootName = "virtual-project-directory",
 ): Promise<ParseResult> {
-  onProgress?.({ phase: "scanning", message: t("file.parsingMemoryFiles"), percent: 10 });
+  onProgress?.({ phase: "scanning", messageKey: "file.parsingMemoryFiles", percent: 10 });
   const dirSet = new Set<string>();
   for (const entry of virtualEntries) {
     const parts = entry.path.split("/");

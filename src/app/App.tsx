@@ -264,7 +264,7 @@ export function App() {
   };
 
   const createNewProjectInDirectory = async (directory: FileSystemDirectoryHandle) => {
-    setLoadProgress({ phase: "scanning", message: t("file.initializingProject"), percent: 10 });
+    setLoadProgress({ phase: "scanning", messageKey: "file.initializingProject", percent: 10 });
     try {
       const library = await readResourceLibrary(directory, {}, setLoadProgress);
       const newProject = createBlankProject(project.device, t("project.untitled"));
@@ -285,7 +285,7 @@ export function App() {
     event.target.value = "";
     if (!files || files.length === 0) return;
     try {
-      setLoadProgress({ phase: "scanning", message: t("file.readingVirtual"), percent: 10 });
+      setLoadProgress({ phase: "scanning", messageKey: "file.readingVirtual", percent: 10 });
       const virtualEntries = parseWebkitDirectoryFileList(files);
       const result = await importProjectVirtualFiles(virtualEntries, project.device, setLoadProgress);
       if (result.blocked || !result.project) {
@@ -349,7 +349,7 @@ export function App() {
     }
 
     try {
-      setLoadProgress({ phase: "scanning", message: t("file.checkingDirectory"), percent: 10 });
+      setLoadProgress({ phase: "scanning", messageKey: "file.checkingDirectory", percent: 10 });
       const filesPresent = await hasProjectFiles(directory);
       if (!filesPresent) {
         if (!await confirmCreateNewProject(directory)) {
@@ -387,7 +387,7 @@ export function App() {
 
   const openRecentProject = async (recentProject: RecentProjectDirectory) => {
     try {
-      setLoadProgress({ phase: "scanning", message: t("file.readingPermission"), percent: 5 });
+      setLoadProgress({ phase: "scanning", messageKey: "file.readingPermission", percent: 5 });
       const granted = await requestProjectDirectoryPermission(recentProject.directory);
       if (!granted) {
         setDirectoryDiagnostics([withDiagnosticMessageKey({

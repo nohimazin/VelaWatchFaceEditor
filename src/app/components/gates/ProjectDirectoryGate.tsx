@@ -74,7 +74,7 @@ export function ProjectDirectoryGate({
             <div className="directory-progress-header">
               <div className="directory-progress-label">
                 <Loader2 size={16} className="directory-progress-spinner" />
-                <span>{loading.message}</span>
+                <span>{t(loading.messageKey, loading.messageParams)}</span>
               </div>
               {loading.percent !== undefined ? (
                 <span className="directory-progress-percent">{loading.percent}%</span>
