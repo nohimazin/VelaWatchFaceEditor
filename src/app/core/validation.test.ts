@@ -48,7 +48,7 @@ describe("validation helpers", () => {
   describe("sortDiagnostics", () => {
     it("sorts diagnostics strictly by error > warning > info", () => {
       const input: Diagnostic[] = [
-        { id: "1", severity: "info", code: "unused-asset", message: "提示1", location: "项目文件" },
+        { id: "1", severity: "info", code: "unused-asset", message: "提示1", location: "project-files" },
         { id: "2", severity: "warning", code: "missing-theme-preview", message: "警告1", location: "Theme" },
         { id: "3", severity: "error", code: "unknown-data-source", message: "错误1", location: "Text" },
         { id: "4", severity: "info", code: "indexed8-color-check", message: "提示2", location: "Image" },

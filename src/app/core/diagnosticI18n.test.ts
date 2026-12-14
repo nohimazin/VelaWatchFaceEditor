@@ -56,10 +56,10 @@ describe("Diagnostic translation keys", () => {
   });
 
   it("localizes pseudo locations and leaves real paths unchanged", () => {
-    expect(translateDiagnosticLocation("编辑器设置")).toBe("编辑器设置");
+    expect(translateDiagnosticLocation("editor-settings")).toBe("编辑器设置");
     useLanguageStore.setState({ language: "ja-JP", initialized: true });
-    expect(translateDiagnosticLocation("编辑器设置")).toBe("エディター設定");
-    expect(translateDiagnosticLocation("项目文件")).toBe("プロジェクトファイル");
+    expect(translateDiagnosticLocation("editor-settings")).toBe("エディター設定");
+    expect(translateDiagnosticLocation("project-files")).toBe("プロジェクトファイル");
     expect(translateDiagnosticLocation("last-project-directory")).toBe("前回のプロジェクトディレクトリ");
     expect(translateDiagnosticLocation("virtual-file-system")).toBe("仮想ファイルシステム");
     expect(translateDiagnosticLocation("system-dialog")).toBe("システムダイアログ");

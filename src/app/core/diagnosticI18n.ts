@@ -99,8 +99,8 @@ export function withDiagnosticMessageKey<T extends Pick<Diagnostic, "code">>(dia
  * 実パスやファイル名はそのまま返す。
  */
 const DIAGNOSTIC_LOCATION_KEYS: Record<string, TranslationKey> = {
-  "编辑器设置": "settings.editorSettings",
-  "项目文件": "file.projectFiles",
+  "editor-settings": "settings.editorSettings",
+  "project-files": "file.projectFiles",
   "project-directory": "file.projectDirectory",
   "virtual-project-directory": "file.virtualProjectDirectory",
   "last-project-directory": "file.lastProjectDirectory",

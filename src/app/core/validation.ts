@@ -407,8 +407,8 @@ export function validateProject(project: WatchfaceProject): Diagnostic[] {
   parseColorTable(project.watchface.recolorTable, "recolorTable", diagnostics);
   const colorGroups = parseColorTable(project.watchface.colorGroupTable, "colorGroupTable", diagnostics);
 
-  if (project.canvas.width <= 0 || project.canvas.height <= 0) diagnostics.push(item("error", "invalid-canvas", "画布宽高必须大于 0", "编辑器设置"));
-  if (project.canvas.radius < 0) diagnostics.push(item("error", "invalid-canvas-radius", "画布圆角不得小于 0", "编辑器设置"));
+  if (project.canvas.width <= 0 || project.canvas.height <= 0) diagnostics.push(item("error", "invalid-canvas", "画布宽高必须大于 0", "editor-settings"));
+  if (project.canvas.radius < 0) diagnostics.push(item("error", "invalid-canvas-radius", "画布圆角不得小于 0", "editor-settings"));
 
   for (const [resourceName, resources] of resourcesByName) {
     if (!resourceName) continue;
@@ -453,7 +453,7 @@ export function validateProject(project: WatchfaceProject): Diagnostic[] {
 
   const usedAssets = new Set(project.resources.flatMap(resourceAssetPaths));
   for (const path of Object.keys(project.assets)) {
-    if (!usedAssets.has(path)) diagnostics.push(item("info", "unused-asset", `文件未被 manifest.xml 引用：${path}`, "项目文件", { path }));
+    if (!usedAssets.has(path)) diagnostics.push(item("info", "unused-asset", `文件未被 manifest.xml 引用：${path}`, "project-files", { path }));
   }
   return sortDiagnostics(diagnostics);
 }
