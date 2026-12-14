@@ -91,7 +91,7 @@ function diagnostic(code: string, message: string, location: string): Diagnostic
   return { id: createId("compile"), severity: "error", code, message, messageKey: diagnosticMessageKey(code), messageParams: code === "compile-error" ? { detail: message } : undefined, location };
 }
 
-function compileFailure(error: unknown, location = t("build.title")): WatchfaceCompileError {
+function compileFailure(error: unknown, location = "build-output"): WatchfaceCompileError {
   if (error instanceof WatchfaceCompileError) return error;
   const message = error instanceof Error ? error.message : t("error.compileFailed");
   return new WatchfaceCompileError(message, [diagnostic("compile-error", message, location)]);
