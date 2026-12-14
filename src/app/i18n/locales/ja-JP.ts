@@ -88,7 +88,7 @@ export const jaJP = {
     saveStatusSaved: "すべての変更を保存済み (Ctrl+S)",
     saveStatusDirty: "未保存の変更があります。クリックして保存 (Ctrl+S)",
     saveStatusSaving: "保存中",
-    saveProject: "プロジェクトを保存",
+    saveProject: "保存",
     closeProject: "プロジェクトを閉じる",
     editXml: "XML を編集",
     editXmlTooltip: "manifest.xml のソースを表示・編集",

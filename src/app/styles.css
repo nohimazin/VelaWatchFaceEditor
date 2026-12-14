@@ -1459,8 +1459,8 @@ button.directory-gate-button:disabled {
   height: 100%;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  padding: 0 6px;
+  gap: 3px;
+  padding: 0 2px;
   color: #777e83;
   font-size: 12px;
   white-space: nowrap;
@@ -1468,6 +1468,11 @@ button.directory-gate-button:disabled {
   border: 0;
   border-right: 1px solid #dfdcd5;
   cursor: pointer;
+}
+
+/* 三个等分窄单元格中保持图标不被压缩（应对日文长标签）。 */
+.sidebar-tabs button svg {
+  flex-shrink: 0;
 }
 
 .sidebar-tabs button:last-child { border-right: 0; }
@@ -5638,7 +5643,6 @@ button.directory-gate-button:disabled {
 .validation-badge,
 .section-heading,
 .theme-selector select,
-.sidebar-tabs button,
 .layout-main strong,
 .resource-row strong,
 .search-box input,
