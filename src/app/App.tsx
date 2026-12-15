@@ -734,7 +734,7 @@ export function App() {
             className="topbar-close-btn"
             disabled={saving}
             onClick={closeProject}
-            title={t("app.closeProject")}
+            title={t("menu.closeProject")}
           >
             <FolderX size={14} />
             <span>{t("app.closeProject")}</span>

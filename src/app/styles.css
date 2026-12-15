@@ -5681,18 +5681,14 @@ button.directory-gate-button:disabled {
   outline-offset: 2px;
 }
 
-@media (max-width: 1100px) {
+/* 顶栏空间紧张时收紧间距，并将撤销/重做改为流式排列，
+   避免绝对居中的胶囊覆盖左侧较长的本地化标签。 */
+@media (max-width: 1600px) {
   .topbar { gap: 8px; padding-inline: 10px; }
   .topbar-project-capsule { max-width: 200px; }
   .topbar-left,
   .topbar-right { gap: 6px; }
-}
-
-@media (max-width: 960px) {
-  .topbar-center {
-    position: static;
-    transform: none;
-  }
+  .topbar-center { position: static; transform: none; }
 }
 
 /* 预览模拟值浮动调试面板（非遮挡式浮岛） */
