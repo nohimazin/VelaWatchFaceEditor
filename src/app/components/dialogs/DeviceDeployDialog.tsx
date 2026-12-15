@@ -464,7 +464,7 @@ export function DeviceDeployDialog({
             </div>
 
             {/* 2. 目标模拟器选择与刷新 */}
-            <div style={{ display: "grid", gridTemplateColumns: "80px 1fr auto", gap: "10px", alignItems: "center" }}>
+            <div style={{ display: "grid", gridTemplateColumns: "max-content minmax(0, 1fr) auto", gap: "10px", alignItems: "center" }}>
               <label style={{ fontSize: "12px", fontWeight: 600, color: "#4b5563" }}>{t("deploy.targetEmulatorLabel")}</label>
               <select
                 style={{
@@ -492,7 +492,7 @@ export function DeviceDeployDialog({
               <button
                 type="button"
                 className="secondary-button"
-                style={{ height: "34px", padding: "0 10px", display: "flex", alignItems: "center", gap: "4px" }}
+                style={{ height: "34px", padding: "0 10px", display: "flex", alignItems: "center", gap: "4px", whiteSpace: "nowrap" }}
                 disabled={loadingDevices || deploying}
                 onClick={() => void refreshDevices()}
                 title={t("deploy.refreshEmulators")}

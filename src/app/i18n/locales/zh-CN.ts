@@ -802,6 +802,7 @@ export const zhCN = {
     noMatch: "未找到匹配的数据源",
     systemConverted: "系统换算后显示的值",
     used: "当前项目已引用该数据源",
+    usedShort: "使用中",
     jumpToResource: "定位到资源 @{name}",
     default: "默认：{value}",
     resetItem: "清除自定义，恢复默认计算",

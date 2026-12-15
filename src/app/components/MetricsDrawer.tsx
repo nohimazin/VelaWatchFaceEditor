@@ -210,7 +210,7 @@ export function MetricsDrawer({ open, onClose }: MetricsDrawerProps) {
                 >
                   <div className="metric-card-header">
                     <div className="metric-card-title-group">
-                      <strong className="metric-card-label">
+                      <strong className="metric-card-label" title={item.label}>
                         {item.label}
                         {displayVal !== undefined ? <span className="metric-derived-badge" title={t("metrics.systemConverted")}>{t("metrics.displayAsHours", { value: displayVal })}</span> : null}
                       </strong>
@@ -218,7 +218,7 @@ export function MetricsDrawer({ open, onClose }: MetricsDrawerProps) {
                     </div>
                     {isUsed ? (
                       <span className="metric-used-badge" title={t("metrics.used")}>
-                        {t("metrics.used")} ({usageInfo?.count})
+                        {t("metrics.usedShort")} ({usageInfo?.count})
                       </span>
                     ) : null}
                   </div>

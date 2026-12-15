@@ -70,7 +70,7 @@ describe("locale dictionaries", () => {
   });
 
   it("字典键总数为 1379，且各命名空间数量符合设计", () => {
-    expect(jaKeys).toHaveLength(1379);
+    expect(jaKeys).toHaveLength(1380);
     expect(Object.keys(jaJP)).toHaveLength(22);
     expect(Object.keys(jaJP.dataSource)).toHaveLength(166);
     expect(Object.keys(jaJP.metrics.category)).toHaveLength(4);

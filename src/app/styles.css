@@ -2161,7 +2161,7 @@ button.directory-gate-button:disabled {
 
 .canvas-panel {
   display: grid;
-  grid-template-rows: auto minmax(0, 1fr) 28px;
+  grid-template-rows: auto minmax(0, 1fr) auto;
   min-width: 0;
   min-height: 0;
   overflow: hidden;
@@ -3109,6 +3109,7 @@ button.directory-gate-button:disabled {
 
 .canvas-footer {
   padding: 0 14px;
+  min-height: 28px;
   background: #ebe9e4;
   border-top: 1px solid #c9c7c1;
 }
@@ -5321,6 +5322,13 @@ button.directory-gate-button:disabled {
 .boundary-dialog footer { display: flex; justify-content: flex-end; padding: 12px 20px 18px; }
 
 .command-dialog { width: min(590px, 90vw); padding-bottom: 18px; }
+.device-deploy-dialog { display: flex; flex-direction: column; padding-bottom: 0; }
+.device-deploy-dialog .deploy-dialog-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+}
+.device-deploy-dialog .modal-actions { flex: 0 0 auto; }
 .command-dialog pre { margin: 8px 20px 12px; padding: 14px; overflow-x: auto; color: #b8e5df; font: 13px/1.5 Consolas, monospace; background: #1d252b; border-radius: 5px; }
 .command-dialog > .secondary-button { margin-left: 20px; }
 .build-dialog { width: min(500px, 90vw); padding-bottom: 0; }
@@ -5941,13 +5949,18 @@ button.directory-gate-button:disabled {
 }
 
 .metric-card-label {
+  min-width: 0;
+  overflow: hidden;
   font-size: 12px;
   font-weight: 700;
   color: #272d30;
+  text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .metric-card-code {
+  flex: 1 1 0;
+  min-width: 0;
   font: 10px Consolas, monospace;
   color: #8a9195;
   overflow: hidden;
