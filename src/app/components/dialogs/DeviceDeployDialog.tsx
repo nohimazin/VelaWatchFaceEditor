@@ -405,7 +405,7 @@ export function DeviceDeployDialog({
               <button
                 type="button"
                 className="secondary-button"
-                style={{ padding: "2px 8px", fontSize: "11px", height: "24px" }}
+                style={{ padding: "2px 8px", fontSize: "11px", height: "24px", whiteSpace: "nowrap", flexShrink: 0 }}
                 disabled={checkingBin || deploying}
                 onClick={() => void checkBinStatus()}
               >
@@ -455,7 +455,7 @@ export function DeviceDeployDialog({
               <button
                 type="button"
                 className="secondary-button"
-                style={{ padding: "2px 8px", fontSize: "11px", height: "24px" }}
+                style={{ padding: "2px 8px", fontSize: "11px", height: "24px", whiteSpace: "nowrap", flexShrink: 0 }}
                 disabled={checkingEnv || deploying}
                 onClick={() => void initEnvironment()}
               >
@@ -518,13 +518,20 @@ export function DeviceDeployDialog({
                 color: "#4b5563",
               }}
             >
-              <div style={{ display: "flex", alignItems: "center", gap: "4px" }}>
+              <div style={{ display: "flex", alignItems: "center", gap: "4px", flexShrink: 0, whiteSpace: "nowrap" }}>
                 <Terminal size={14} />
                 <span>{t("deploy.console")}</span>
               </div>
               {statusText && (
                 <span
+                  title={statusText}
                   style={{
+                    minWidth: 0,
+                    flex: "1 1 auto",
+                    overflow: "hidden",
+                    textOverflow: "ellipsis",
+                    whiteSpace: "nowrap",
+                    textAlign: "right",
                     fontSize: "11px",
                     color:
                       deploySuccess === true

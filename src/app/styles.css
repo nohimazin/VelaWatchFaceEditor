@@ -143,7 +143,8 @@ button:disabled {
   width: 100%;
   height: 100%;
   padding: 32px;
-  place-items: center;
+  overflow-y: auto;
+  place-items: safe center;
   background:
     radial-gradient(circle at 50% 42%, rgb(40 114 114 / 14%), transparent 34%),
     #dedcd6;
@@ -5310,16 +5311,17 @@ button.directory-gate-button:disabled {
   border-top: 1px solid #d4d0c8;
 }
 
-.boundary-dialog { width: min(610px, 90vw); }
+.boundary-dialog { display: flex; flex-direction: column; width: min(610px, 90vw); }
 .boundary-dialog > p,
 .command-dialog > p { margin: 0; padding: 18px 20px 10px; color: #5f666a; font-size: 13px; line-height: 1.7; }
+.boundary-dialog > p { flex: 0 0 auto; }
 .boundary-icon { display: grid; flex: 0 0 auto !important; width: 38px; height: 38px; place-items: center; color: white; background: var(--accent); border-radius: 50%; }
-.boundary-errors { max-height: 280px; margin: 6px 20px 14px; overflow-y: auto; border: 1px solid #dedad2; }
-.boundary-errors > div { display: grid; grid-template-columns: 170px 1fr; gap: 10px; padding: 9px; border-bottom: 1px solid #e4e1da; }
+.boundary-errors { flex: 0 1 auto; min-height: 0; max-height: 280px; margin: 6px 20px 14px; overflow-y: auto; border: 1px solid #dedad2; }
+.boundary-errors > div { display: grid; grid-template-columns: minmax(0, 170px) minmax(0, 1fr); gap: 10px; padding: 9px; border-bottom: 1px solid #e4e1da; }
 .boundary-errors > div:last-child { border: 0; }
-.boundary-errors code { color: #8c4841; font-size: 11px; }
+.boundary-errors code { min-width: 0; color: #8c4841; font-size: 11px; overflow-wrap: anywhere; }
 .boundary-errors span { color: #555d61; font-size: 12px; }
-.boundary-dialog footer { display: flex; justify-content: flex-end; padding: 12px 20px 18px; }
+.boundary-dialog footer { display: flex; flex: 0 0 auto; justify-content: flex-end; padding: 12px 20px 18px; }
 
 .command-dialog { width: min(590px, 90vw); padding-bottom: 18px; }
 .device-deploy-dialog { display: flex; flex-direction: column; padding-bottom: 0; }
@@ -5360,10 +5362,13 @@ button.directory-gate-button:disabled {
 .build-result code { color: #395f58; font-size: 11px; }
 
 .asset-conflict-dialog {
+  display: flex;
+  flex-direction: column;
   width: min(840px, 94vw);
 }
 
 .asset-conflict-dialog > p {
+  flex: 0 0 auto;
   margin: 0;
   padding: 14px 18px 8px;
   color: #596166;
@@ -5377,9 +5382,12 @@ button.directory-gate-button:disabled {
 
 .asset-conflict-choices {
   display: grid;
+  flex: 1 1 auto;
+  min-height: 0;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
   padding: 10px 18px 16px;
+  overflow-y: auto;
 }
 
 .asset-conflict-choice {
@@ -5420,13 +5428,14 @@ button.directory-gate-button:disabled {
 
 .asset-conflict-choice dl > div {
   display: grid;
-  grid-template-columns: 70px minmax(0, 1fr);
+  grid-template-columns: max-content minmax(0, 1fr);
   gap: 8px;
 }
 
 .asset-conflict-choice dt {
   color: #909699;
   font-size: 12px;
+  white-space: nowrap;
 }
 
 .asset-conflict-choice dd {
@@ -5440,6 +5449,7 @@ button.directory-gate-button:disabled {
 
 .asset-conflict-dialog footer {
   display: flex;
+  flex: 0 0 auto;
   justify-content: flex-end;
   gap: 8px;
   padding: 12px 18px 18px;
@@ -7190,10 +7200,11 @@ button.directory-gate-button:disabled {
 
 .asset-convert-btn-header {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   width: 100%;
-  gap: 6px;
+  gap: 3px 6px;
 }
 
 .asset-convert-btn-title {
@@ -7203,14 +7214,17 @@ button.directory-gate-button:disabled {
   display: flex;
   align-items: center;
   gap: 5px;
+  white-space: nowrap;
 }
 
 .asset-convert-btn-tag {
+  flex-shrink: 0;
   font-size: 9px;
   font-weight: 700;
   padding: 1px 4px;
   border-radius: 3px;
   text-transform: uppercase;
+  white-space: nowrap;
 }
 
 .asset-convert-btn-tag.is-rle {
@@ -7267,6 +7281,7 @@ button.directory-gate-button:disabled {
 
 .asset-convert-result-actions {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 6px;
   margin-top: 2px;
@@ -7279,6 +7294,7 @@ button.directory-gate-button:disabled {
   padding: 4px 8px;
   font-size: 11px;
   font-weight: 600;
+  white-space: nowrap;
   border-radius: 4px;
   cursor: pointer;
   transition: all 0.12s ease;
