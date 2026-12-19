@@ -59,13 +59,15 @@
 > ⚠️ **重要声明**：以下各篇底层技术规范、封包协议与 XML 语义解析文档，**均系基于公开样本与固件，通过 AI 辅助逆向工程与反推分析整理得出，并非小米官方发布的正式说明文档**。仅供技术学习、逆向研究与社区开发参考。
 
 - 🛠️ **[源码工程与运行构建指南](./src/README.md)**：包含开发调试、Tauri 桌面端便携编译、脚本使用及 16 款设备清单；
+- 🗂️ **[文档索引](./docs/README.md)**：技术规范与历史工作报告的完整导航；
 
 - 📐 **[系统架构与分层边界](./docs/architecture.zh-CN.md)**：系统三层解耦与原生桥接架构；
 - 📱 **[设备定义规范](./docs/device-definition-spec.zh-CN.md)**：16 款设备规约、能力收窄与扩展边界；
 - 📋 **[manifest.xml 格式定义规范](./docs/format-definition-spec.zh-CN.md)**：XML 节点、属性规约与语义检查机制；
 - 📜 **[manifest.xml 格式解析规范](./docs/manifest-xml-format.zh-CN.md)**：标签定义、坐标空间与表达式语法；
 - 📦 **[resource.bin 二进制格式规范](./docs/resource-bin-format.zh-CN.md)**：0x30 头部、0x40 条目与 32 字节对齐机制；
-- 🖼️ **[图像编码与量化研究](./docs/image-encoding-research.zh-CN.md)**：WuQuant 调色板算法与无损图像存储方案。
+- 🖼️ **[图像编码与量化研究](./docs/image-encoding-research.zh-CN.md)**：WuQuant 调色板算法与无损图像存储方案；
+- 🌐 **[国际化（i18n）工作报告](./docs/i18n/README.md)**：日语化设计、审计与验证阶段的历史记录。
 
 ---
 
