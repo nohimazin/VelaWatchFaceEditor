@@ -17,6 +17,10 @@
   <img src="./screenshot.png" alt="Vela 表盘编辑器界面预览" width="100%" />
 </p>
 
+<p align="center">
+  <strong>简体中文</strong> | <a href="./README.ja.md">日本語</a>
+</p>
+
 ---
 
 ## ⚠️ 已知问题 (Known Issues)
